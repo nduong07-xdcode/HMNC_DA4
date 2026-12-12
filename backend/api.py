@@ -64,7 +64,12 @@ registry = {m["id"]: m for m in json.loads(registry_file.read_text(encoding="utf
 
 @asynccontextmanager
 async def lifespan(app):
-    with httpx.Client(timeout=httpx.Timeout(10, connect=3), trust_env=False) as client:
+    mounts = {}
+    for model, service in registry.items():
+        socket_path = os.getenv(f"MODEL_{model.upper()}_SOCKET")
+        if socket_path and not os.getenv(f"MODEL_{model.upper()}_URL"):
+            mounts[service["url"]] = httpx.HTTPTransport(uds=socket_path)
+    with httpx.Client(mounts=mounts, timeout=httpx.Timeout(10, connect=3), trust_env=False) as client:
         app.state.client = client
         yield
     engine.dispose()

@@ -104,7 +104,7 @@ Thay `content` bằng `collaborative`, `backend` hoặc `frontend` để cập n
 
 Blueprint `render.yaml` khai báo project `HMNC_DA4_MM` và môi trường `Production`. Nhánh `main` cung cấp hai tài nguyên.
 
-- **hmnc-da4-mm-backend** là Web Service Python gói Free ở Singapore. API chính lắng nghe trên `$PORT`. Hai API mô hình chạy trong các tiến trình riêng trên loopback và đọc chỉ mục đã train. Có thể đặt `MODEL_COLLABORATIVE_URL` hoặc `MODEL_CONTENT_URL` để chuyển riêng mô hình đó sang dịch vụ khác. Backend phục vụ các API GET công khai và cho phép đọc từ các origin khác.
+- **hmnc-da4-mm-backend** là Web Service Python gói Free ở Singapore. API chính lắng nghe trên `$PORT`. Hai API mô hình chạy trong các tiến trình riêng, đọc chỉ mục đã train và nhận yêu cầu HTTP qua Unix socket nội bộ. Có thể đặt `MODEL_COLLABORATIVE_URL` hoặc `MODEL_CONTENT_URL` để chuyển riêng mô hình đó sang dịch vụ khác. Backend phục vụ các API GET công khai và cho phép đọc từ các origin khác.
 - **hmnc-da4-mm-frontend** là Static Site xuất bản `frontend/public`. Khi build, Render truyền URL HTTPS thực tế của backend qua `MOVIEMATCH_API_URL`. Frontend cho phép chờ tối đa 90 giây khi Web Service khởi động lại.
 
 Mở Blueprint trong workspace Render của bạn để triển khai, sau đó kiểm tra `/health` ở backend và tìm *Toy Story* từ URL của Static Site. [Mở Blueprint trên Render](https://render.com/deploy?repo=https://github.com/nduong07-xdcode/HMNC_DA4)
