@@ -23,7 +23,8 @@ function action(label, fn, className) {
 }
 
 async function get(path, signal) {
-  const res = await fetch(api + path, { signal: AbortSignal.any([signal, AbortSignal.timeout(16000)]) });
+  const deadline = AbortSignal.timeout(window.MOVIEMATCH_API_TIMEOUT_MS ?? 16000);
+  const res = await fetch(api + path, { signal: AbortSignal.any([signal, deadline]) });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(typeof err.detail === "string" ? err.detail : "Yêu cầu chưa thực hiện được.");

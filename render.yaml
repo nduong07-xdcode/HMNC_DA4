@@ -1,0 +1,41 @@
+projects:
+  - name: HMNC_DA4_MM
+    environments:
+      - name: Production
+        services:
+          - type: web
+            name: hmnc-da4-mm-backend
+            runtime: python
+            plan: free
+            region: singapore
+            branch: main
+            buildCommand: pip install -r backend/requirements.txt -r models/collaborative/requirements.txt -r models/content/requirements.txt
+            startCommand: bash scripts/render_backend.sh
+            healthCheckPath: /health
+            envVars:
+              - key: PYTHON_VERSION
+                value: "3.12.12"
+              - key: CORS_ORIGINS
+                value: "*"
+            buildFilter:
+              paths:
+                - backend/**
+                - models/**
+                - scripts/render_backend.sh
+                - render.yaml
+          - type: web
+            name: hmnc-da4-mm-frontend
+            runtime: static
+            branch: main
+            buildCommand: node frontend/render-build.mjs
+            staticPublishPath: ./frontend/public
+            envVars:
+              - key: MOVIEMATCH_API_URL
+                fromService:
+                  type: web
+                  name: hmnc-da4-mm-backend
+                  envVarKey: RENDER_EXTERNAL_URL
+            buildFilter:
+              paths:
+                - frontend/**
+                - render.yaml

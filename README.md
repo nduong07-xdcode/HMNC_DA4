@@ -100,6 +100,15 @@ docker compose up -d --build --no-deps content
 
 Thay `content` bằng `collaborative`, `backend` hoặc `frontend` để cập nhật thành phần tương ứng. Dừng stack bằng `docker compose down`. PostgreSQL lưu danh mục trong named volume `catalog-data`. Với PostgreSQL có sẵn, đặt `DATABASE_URL` rồi chạy `python -m backend.seed --from-snapshot backend/catalog.sqlite3` để nạp danh mục. Lệnh nạp thay toàn bộ bảng `movies` trong một giao dịch, vì vậy dùng database dành riêng cho MovieMatch.
 
+### Render
+
+Blueprint `render.yaml` khai báo project `HMNC_DA4_MM` và môi trường `Production`. Nhánh `main` cung cấp hai tài nguyên.
+
+- **hmnc-da4-mm-backend** là Web Service Python gói Free ở Singapore. API chính lắng nghe trên `$PORT`. Hai API mô hình chạy trong các tiến trình riêng trên loopback và đọc chỉ mục đã train. Có thể đặt `MODEL_COLLABORATIVE_URL` hoặc `MODEL_CONTENT_URL` để chuyển riêng mô hình đó sang dịch vụ khác. Backend phục vụ các API GET công khai và cho phép đọc từ các origin khác.
+- **hmnc-da4-mm-frontend** là Static Site xuất bản `frontend/public`. Khi build, Render truyền URL HTTPS thực tế của backend qua `MOVIEMATCH_API_URL`. Frontend cho phép chờ tối đa 90 giây khi Web Service khởi động lại.
+
+Mở Blueprint trong workspace Render của bạn để triển khai, sau đó kiểm tra `/health` ở backend và tìm *Toy Story* từ URL của Static Site. [Mở Blueprint trên Render](https://render.com/deploy?repo=https://github.com/nduong07-xdcode/HMNC_DA4)
+
 ## Đánh giá ngoại tuyến
 
 Lấy ngẫu nhiên 122 trong 610 người dùng làm tập kiểm tra (seed 42). Loại toàn bộ rating và tag của họ khỏi dữ liệu train. Với mỗi người, chọn phim được chấm từ 4 sao sớm nhất làm phim nguồn, phân xử các mục cùng thời điểm bằng ID nhỏ nhất. Tập đích gồm các phim khác được chấm từ 4 sao ở thời điểm muộn hơn. Cả 122 người đều có tập đích. Mốc phổ biến lấy top phim theo số lượt đánh giá trong tập train và loại phim nguồn.
