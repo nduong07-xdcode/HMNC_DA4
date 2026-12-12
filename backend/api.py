@@ -2,6 +2,7 @@ import json
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 
 import httpx
 from fastapi import FastAPI, HTTPException, Path as ApiPath, Query
@@ -11,6 +12,8 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.catalog import engine, movies, normalize, public_movie
+
+Genre = Annotated[str, Field(max_length=40, pattern=r"^[^|]*$")]
 
 
 class Movie(BaseModel):
@@ -103,17 +106,26 @@ def catalog():
         totals = db.execute(select(func.count(), func.sum(movies.c.rating_count)).select_from(movies)).one()
         groups = db.scalars(select(movies.c.genres).distinct())
         genres = sorted({g for group in groups for g in group.split("|") if g})
-    return {"movies": totals[0], "ratings": totals[1] or 0, "genres": genres}
+        years = db.scalars(select(movies.c.year).where(movies.c.year.is_not(None))
+                           .distinct().order_by(movies.c.year.desc())).all()
+    return {"movies": totals[0], "ratings": totals[1] or 0, "genres": genres, "years": years}
 
 
 @app.get("/api/movies", response_model=Page)
-def search(q: str = Query("", max_length=200), genre: str = Query("", max_length=40),
-           offset: int = Query(0, ge=0, le=2_147_483_647), limit: int = Query(12, ge=1, le=100)):
+def search(
+    q: str = Query("", max_length=200),
+    genre: list[Genre] | None = Query(None, max_length=40, description="Repeat to require every selected genre."),
+    year: int | None = Query(None, ge=1000, le=9999, description="Exact release year."),
+    offset: int = Query(0, ge=0, le=2_147_483_647),
+    limit: int = Query(12, ge=1, le=100),
+):
     filters = []
     if term := normalize(q):
         filters.append(movies.c.search_key.contains(term, autoescape=True))
-    if genre:
-        filters.append(movies.c.genres.contains(f"|{genre}|", autoescape=True))
+    for name in {g.strip() for g in genre or [] if g.strip()}:
+        filters.append(movies.c.genres.contains(f"|{name}|", autoescape=True))
+    if year is not None:
+        filters.append(movies.c.year == year)
     with engine.connect() as db:
         total = db.scalar(select(func.count()).select_from(movies).where(*filters))
         query = select(movies).where(*filters).order_by(movies.c.rating_count.desc(), movies.c.movie_id)

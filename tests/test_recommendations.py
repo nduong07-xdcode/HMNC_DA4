@@ -15,6 +15,32 @@ from models.content.api import app as content
 
 
 class Contracts(unittest.TestCase):
+    def test_genres_and_release_year(self):
+        with TestClient(app) as gateway:
+            catalog = gateway.get("/api/catalog").json()
+            self.assertIn(1995, catalog["years"])
+            self.assertEqual(catalog["years"], sorted(set(catalog["years"]), reverse=True))
+            self.assertIn("Animation", catalog["genres"])
+
+            filters = {"genre": ["Animation", "Comedy"], "year": 1995}
+            result = gateway.get("/api/movies", params=filters).json()
+            self.assertEqual(result["total"], 5)
+            for movie in result["items"]:
+                self.assertEqual(movie["year"], 1995)
+                self.assertTrue({"Animation", "Comedy"}.issubset(movie["genres"]))
+            page = gateway.get("/api/movies", params=filters | {"limit": 2, "offset": 2}).json()
+            self.assertEqual(page["total"], result["total"])
+            self.assertEqual(page["items"], result["items"][2:4])
+
+            toy = gateway.get("/api/movies", params=filters | {"q": "Toy Story"}).json()
+            self.assertEqual([movie["movie_id"] for movie in toy["items"]], [1])
+            single = gateway.get("/api/movies?q=Toy%20Story&genre=Animation").json()
+            self.assertGreater(single["total"], toy["total"])
+            none = gateway.get("/api/movies?q=Toy%20Story&genre=Animation&genre=Horror").json()
+            self.assertEqual(none, {"total": 0, "items": []})
+            self.assertEqual(gateway.get("/api/movies?year=99").status_code, 422)
+            self.assertEqual(gateway.get("/api/movies?genre=Action%7CDrama").status_code, 422)
+
     def test_catalog_and_independent_services(self):
         with TestClient(app) as gateway, TestClient(collaborative) as cf, TestClient(content) as tfidf:
             def forward(request):

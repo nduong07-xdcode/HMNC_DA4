@@ -1,6 +1,10 @@
 # MovieMatch · Đồ án 4
 
-Ứng dụng gợi ý phim theo một phim do người xem chọn. Giao diện tiếng Việt cho phép tìm theo một phần tiêu đề, lọc thể loại, xem điểm trung bình và chuyển giữa hai cách tính tương đồng. Người xem truy cập trực tiếp, không cần tài khoản.
+Ứng dụng gợi ý phim theo một phim do người xem chọn. Người xem có thể tìm theo một phần tiêu đề, xem điểm trung bình và chuyển giữa hai cách tính tương đồng.
+
+Nhấn ♡ trong thư viện, trang chi tiết hoặc danh sách gợi ý để lưu phim vào **Yêu thích**. Nhấn ♥ để bỏ lưu. Danh sách được lưu trong `localStorage` của trình duyệt trên thiết bị đang dùng, không cần tài khoản.
+
+Trong **Thư viện phim** và **Yêu thích**, chọn một hoặc nhiều thể loại rồi chọn năm ra mắt. Kết quả gồm các phim thuộc tất cả thể loại đã chọn và đúng năm nếu có chọn năm. **Xóa bộ lọc** giữ lại từ khóa tìm kiếm.
 
 ## Chạy bản đã huấn luyện
 
@@ -60,8 +64,8 @@ Nếu đổi bộ dữ liệu phim, tạo lại danh mục bằng `python -m bac
 
 | Yêu cầu | Kết quả |
 | --- | --- |
-| `GET /api/catalog` | Tổng số phim, lượt đánh giá và các thể loại |
-| `GET /api/movies?q=Toy&genre=Animation&limit=8&offset=0` | Danh sách phim khớp và tổng số kết quả |
+| `GET /api/catalog` | Tổng số phim, lượt đánh giá, các thể loại và danh sách năm ra mắt giảm dần |
+| `GET /api/movies?q=Toy&genre=Animation&genre=Comedy&year=1995&limit=8&offset=0` | Lặp tham số `genre` để yêu cầu đồng thời nhiều thể loại. `year` lọc chính xác theo năm. Kết quả gồm danh sách phim và tổng số phim khớp trước phân trang. |
 | `GET /api/movies/1` | Chi tiết một phim |
 | `GET /api/models` | Các mô hình có thể chọn |
 | `GET /api/movies/1/similar?model=collaborative&limit=5` | Phim nguồn, mô hình, phiên bản và danh sách đã ghép metadata |
