@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: moviematch
+      POSTGRES_USER: moviematch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - catalog-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moviematch -d moviematch"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  catalog-import:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    environment: &database
+      DATABASE_URL: postgresql+psycopg://moviematch@db/moviematch
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["python", "-m", "backend.seed", "--from-snapshot", "backend/catalog.sqlite3"]
+  backend:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    environment:
+      <<: *database
+      MODEL_COLLABORATIVE_URL: http://collaborative:8011
+      MODEL_CONTENT_URL: http://content:8012
+    depends_on:
+      catalog-import: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:8000:8000"]
+  collaborative:
+    build: {context: ., dockerfile: models/collaborative/Dockerfile}
+    ports: ["127.0.0.1:8011:8011"]
+  content:
+    build: {context: ., dockerfile: models/content/Dockerfile}
+    ports: ["127.0.0.1:8012:8012"]
+  frontend:
+    build: {context: ., dockerfile: frontend/Dockerfile}
+    ports: ["127.0.0.1:5173:80"]
+volumes:
+  catalog-data:

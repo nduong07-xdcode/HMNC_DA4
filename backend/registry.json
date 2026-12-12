@@ -1,0 +1,4 @@
+[
+  {"id":"collaborative","name":"Lọc cộng tác","description":"Tìm phim được cùng nhóm khán giả chấm điểm tương tự.","url":"http://127.0.0.1:8011"},
+  {"id":"content","name":"Theo nội dung","description":"So sánh thể loại và thẻ mô tả của phim bằng TF-IDF.","url":"http://127.0.0.1:8012"}
+]

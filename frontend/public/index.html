@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6ee">
+  <title>MovieMatch · Khám phá phim</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Đến nội dung chính</a>
+  <header class="site-head"><div class="wrap head-inner">
+    <a href="./" class="brand" aria-label="MovieMatch, trang chủ"><img alt="" width="35" height="35" src="favicon.svg"><span>Movie<span class="rust">Match</span></span></a>
+    <nav aria-label="Điều hướng chính">
+      <a id="home-link" href="./">Khám phá</a>
+      <a id="library-link" href="#library">Thư viện phim</a>
+      <a id="docs" class="docs" target="_blank" rel="noopener">API <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+
+  <main id="main" class="wrap">
+    <div id="discovery">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-photo" aria-hidden="true"></div>
+        <div class="hero-content">
+          <h1 id="hero-title">Khám phá<br><em>phim tương tự</em></h1>
+          <p>Chọn một bộ phim bạn thích để tìm những bộ phim có cùng gu khán giả hoặc nội dung.</p>
+          <form id="search" role="search">
+            <label class="sr" for="query">Tên phim</label>
+            <span class="glass" aria-hidden="true"></span>
+            <input id="query" name="q" type="search" placeholder="Nhập tên phim…" maxlength="200" autocomplete="off">
+            <button type="submit">Tìm phim <span aria-hidden="true">→</span></button>
+          </form>
+          <div class="examples"><span>Thử tìm</span>
+            <button>Toy Story</button><button>The Matrix</button><button>Interstellar</button>
+          </div>
+        </div>
+      </section>
+      <section id="library" aria-labelledby="library-title">
+        <div class="section-head"><div><h2 id="library-title">Thư viện phim</h2><p id="summary" aria-live="polite">Đang tải danh mục…</p></div>
+          <label class="filter"><span class="filter-icon" aria-hidden="true">≡</span><span class="sr">Lọc theo thể loại</span><select id="genre"><option value="">Tất cả thể loại</option></select></label>
+        </div>
+        <div id="catalog-results" aria-live="polite"></div>
+        <div id="pagination"></div>
+      </section>
+    </div>
+    <section id="detail" hidden aria-label="Gợi ý phim">
+      <a class="back" id="back" href="./">← Quay lại thư viện</a>
+      <div class="film-detail" id="source"></div>
+      <div class="section-head model-head"><div><h2>Phim tương tự</h2><p id="model-description"></p></div>
+        <div id="models" role="group" aria-label="Chọn mô hình gợi ý"></div>
+      </div>
+      <div id="rankings" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer><div class="wrap footer-inner"><a class="footer-brand" href="./">MovieMatch</a><span>Dữ liệu từ <a href="https://grouplens.org/datasets/movielens/latest/" target="_blank" rel="noopener">MovieLens · GroupLens ↗</a></span></div></footer>
+</body>
+</html>

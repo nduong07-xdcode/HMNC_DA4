@@ -1,0 +1,121 @@
+# MovieMatch · Đồ án 4
+
+Ứng dụng gợi ý phim theo một phim do người xem chọn. Giao diện tiếng Việt cho phép tìm theo một phần tiêu đề, lọc thể loại, xem điểm trung bình và chuyển giữa hai cách tính tương đồng. Người xem truy cập trực tiếp, không cần tài khoản.
+
+## Chạy bản đã huấn luyện
+
+Từ thư mục gốc trong PowerShell, với Python 3.12:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python -m pip install -r backend/requirements.txt -r models/collaborative/requirements.txt -r models/content/requirements.txt
+.\.venv\Scripts\python scripts/serve.py
+```
+
+Mở [MovieMatch](http://127.0.0.1:5173). Tìm **Toy Story**, chọn bản năm 1995, rồi chuyển giữa **Lọc cộng tác** và **Theo nội dung**. Bản chạy nhanh đọc ba tệp đã tạo sẵn, gồm danh mục của backend và một chỉ mục cho mỗi mô hình. Có thể dừng toàn bộ bản chạy nhanh bằng Ctrl+C hoặc lệnh sau từ terminal khác.
+
+```powershell
+.\.venv\Scripts\python scripts/serve.py --stop
+```
+
+## Kiến trúc và quyền sở hữu dữ liệu
+
+| Thành phần | Thư mục | Trách nhiệm |
+| --- | --- | --- |
+| Frontend tĩnh | `frontend/public/` | Hiển thị và điều hướng qua HTTP. Điểm kết nối đặt trong `config.js`. |
+| Backend FastAPI | `backend/` | Quản lý danh mục, tìm kiếm, gọi API mô hình và ghép thứ hạng với thông tin phim. |
+| Lọc cộng tác | `models/collaborative/` | Huấn luyện trên rating, sở hữu chỉ mục, phiên bản và dịch vụ cổng 8011. |
+| Theo nội dung | `models/content/` | Huấn luyện trên thể loại và tag, sở hữu chỉ mục, phiên bản và dịch vụ cổng 8012. |
+
+Frontend chỉ gọi backend. Backend chỉ biết địa chỉ dịch vụ và hợp đồng JSON. Mỗi mô-đun mô hình có `train.py`, `api.py`, `model.sqlite3`, hai danh sách phụ thuộc và Dockerfile riêng. Hai mô-đun dùng chung bộ ghi chỉ mục ngoại tuyến trong `models/artifact.py` và bộ đọc HTTP v1 trong `models/runtime.py`. Mỗi image đóng gói bản sao bộ đọc cùng chỉ mục của chính nó.
+
+Danh mục dùng PostgreSQL trong cấu hình Compose và SQLite cho bản chạy nhanh. Khi một dịch vụ mô hình ngừng hoạt động, backend trả HTTP 503 cho yêu cầu đến dịch vụ đó. Người dùng vẫn tìm phim và chọn mô hình còn lại được.
+
+## Dữ liệu và mô hình
+
+MovieLens Latest Small, bản tháng 9/2018, có **9.742 phim, 100.836 lượt đánh giá, 610 người dùng và 3.683 lượt gắn thẻ**. Script tải kiểm tra SHA-256 của tệp ZIP trước khi giải nén. Điều kiện sử dụng và trích dẫn của GroupLens đi cùng các chỉ mục đã huấn luyện. [Nguồn dữ liệu](https://grouplens.org/datasets/movielens/latest/) · [README gốc và điều kiện sử dụng](data/MovieLens-README.txt)
+
+| Mô hình | Cách xếp hạng | Phim có gợi ý | Cặp gợi ý có hướng |
+| --- | --- | ---: | ---: |
+| Lọc cộng tác | Giữ phim có ít nhất 10 rating, trừ trung bình của từng người trên tập đã lọc, chuẩn hóa véc-tơ phim và lấy 60 ứng viên theo cosine. Giữ cặp có ít nhất 3 người cùng chấm và cosine dương. Nhân cosine với `min(số người chung / 10, 1)`, lấy tối đa 20 phim. | 2.269 | 45.324 |
+| Theo nội dung | TF-IDF của thể loại và thẻ cộng đồng. Mỗi thể loại xuất hiện hai lần trong văn bản đặc trưng. Xếp theo cosine dương và dùng ID phim để phân xử khi bằng điểm. | 9.709 | 194.180 |
+
+Điểm tương đồng thuộc khoảng (0, 1], khác với điểm khán giả chấm trên thang 5. Điểm 1 có thể xuất hiện ở mô hình nội dung khi hai phim có cùng véc-tơ đặc trưng, chẳng hạn cùng thể loại và đều thiếu thẻ. Phim có ít rating có thể chưa có kết quả cộng tác. **Waiting to Exhale (1995)**, ID 4, là một ví dụ để thử chuyển mô hình.
+
+### Huấn luyện hoặc cập nhật một mô-đun
+
+```powershell
+.\.venv\Scripts\python scripts/fetch_data.py
+.\.venv\Scripts\python -m pip install -r models/collaborative/requirements-train.txt
+.\.venv\Scripts\python -m models.collaborative.train
+```
+
+Nếu đã có ZIP chính thức, dùng `python scripts/fetch_data.py --zip <duong-dan-zip>`. Để train mô hình nội dung, cài `models/content/requirements-train.txt` rồi chạy `python -m models.content.train`. Cả hai lệnh nhận `--data` để chọn thư mục CSV và `--output` để ghi bản thử nghiệm.
+
+Pipeline ghi vào tệp tạm, kiểm tra ràng buộc SQLite, commit, rồi thay thế chỉ mục. API cục bộ mở chỉ mục ở chế độ chỉ đọc theo từng request nên nhận bản mới ở request kế tiếp. Một lần train lỗi giữ được bản đang phục vụ. Endpoint `/v1/metadata` trả phiên bản thuật toán, dấu vân tay của đầu vào và tham số trong chuỗi phiên bản, thời điểm build, độ phủ và số cặp. Khi đổi thuật toán, tăng phiên bản trong lệnh `publish` của mô-đun. Biến `MODEL_ARTIFACT` chọn chỉ mục khác cho riêng tiến trình đó, kể cả khi quay lại bản trước.
+
+Nếu đổi bộ dữ liệu phim, tạo lại danh mục bằng `python -m backend.seed --data data/ml-latest-small` và huấn luyện các mô-đun bị ảnh hưởng. Giữ movie ID nhất quán giữa các bản phát hành.
+
+## API
+
+| Yêu cầu | Kết quả |
+| --- | --- |
+| `GET /api/catalog` | Tổng số phim, lượt đánh giá và các thể loại |
+| `GET /api/movies?q=Toy&genre=Animation&limit=8&offset=0` | Danh sách phim khớp và tổng số kết quả |
+| `GET /api/movies/1` | Chi tiết một phim |
+| `GET /api/models` | Các mô hình có thể chọn |
+| `GET /api/movies/1/similar?model=collaborative&limit=5` | Phim nguồn, mô hình, phiên bản và danh sách đã ghép metadata |
+| `GET /health` | Kiểm tra danh mục ở backend hoặc chỉ mục ở dịch vụ mô hình |
+
+Mỗi mô hình cung cấp `GET /v1/movies/{movie_id}/similar?limit=1..20` và `GET /v1/metadata`. Kết quả chứa `model`, `version`, `movie_id`, `items`. Mỗi phần tử có `rank`, `movie_id`, `similarity` và `common_raters` (null với mô hình nội dung). ID phim lạ trả 404, giới hạn ngoài khoảng trả 422, phim đã biết nhưng thiếu bằng chứng trả 200 với danh sách rỗng.
+
+Tài liệu tương tác của từng dịch vụ có thể dùng để gọi thử trực tiếp. [Backend](http://127.0.0.1:8000/docs) · [Lọc cộng tác](http://127.0.0.1:8011/docs) · [Theo nội dung](http://127.0.0.1:8012/docs)
+
+## Chạy và triển khai độc lập
+
+Các lệnh dưới đây chạy từ thư mục gốc, mỗi lệnh trong một tiến trình riêng. Khi chạy theo cách này, từng dịch vụ có thể dùng môi trường Python riêng và bộ phụ thuộc của chính nó.
+
+```powershell
+python -m http.server 5173 --directory frontend/public --bind 127.0.0.1
+python -m uvicorn backend.api:app --port 8000
+python -m uvicorn models.collaborative.api:app --port 8011
+python -m uvicorn models.content.api:app --port 8012
+```
+
+Khi tách máy chủ, đặt `MODEL_COLLABORATIVE_URL` và `MODEL_CONTENT_URL` cho backend. Chỉnh `frontend/public/config.js` đến URL backend và đặt `CORS_ORIGINS` ở backend thành các origin giao diện, phân cách bằng dấu phẩy. Đăng ký mô hình mới theo cùng hợp đồng trong `backend/registry.json`, hoặc trỏ `MODEL_REGISTRY` đến tệp cấu hình khác rồi khởi động lại backend. Frontend đọc danh sách mô hình từ API.
+
+### Docker Compose với PostgreSQL
+
+Sao chép `.env.example` sang `.env`, điền `POSTGRES_PASSWORD`, dừng bản chạy nhanh nếu đang dùng các cổng trên, rồi chạy:
+
+```powershell
+docker compose up --build -d
+```
+
+Compose khởi tạo PostgreSQL và nạp danh mục đã đóng gói bằng tác vụ `catalog-import`. Nginx phục vụ giao diện tại cổng 5173 và chuyển các yêu cầu API đến backend. Mỗi image mô hình chỉ cài phụ thuộc phục vụ HTTP. Sau khi train lại mô hình nội dung, phát hành riêng image của nó bằng:
+
+```powershell
+docker compose up -d --build --no-deps content
+```
+
+Thay `content` bằng `collaborative`, `backend` hoặc `frontend` để cập nhật thành phần tương ứng. Dừng stack bằng `docker compose down`. PostgreSQL lưu danh mục trong named volume `catalog-data`. Với PostgreSQL có sẵn, đặt `DATABASE_URL` rồi chạy `python -m backend.seed --from-snapshot backend/catalog.sqlite3` để nạp danh mục. Lệnh nạp thay toàn bộ bảng `movies` trong một giao dịch, vì vậy dùng database dành riêng cho MovieMatch.
+
+## Đánh giá ngoại tuyến
+
+Lấy ngẫu nhiên 122 trong 610 người dùng làm tập kiểm tra (seed 42). Loại toàn bộ rating và tag của họ khỏi dữ liệu train. Với mỗi người, chọn phim được chấm từ 4 sao sớm nhất làm phim nguồn, phân xử các mục cùng thời điểm bằng ID nhỏ nhất. Tập đích gồm các phim khác được chấm từ 4 sao ở thời điểm muộn hơn. Cả 122 người đều có tập đích. Mốc phổ biến lấy top phim theo số lượt đánh giá trong tập train và loại phim nguồn.
+
+| Cách xếp hạng | Người nhận được gợi ý | Hit Rate@20 | Recall@20 |
+| --- | ---: | ---: | ---: |
+| Độ phổ biến | 100,00% | 89,34% | 11,07% |
+| Lọc cộng tác | 95,08% | 71,31% | 5,67% |
+| Theo nội dung | 100,00% | 30,33% | 0,95% |
+
+Hit Rate là tỷ lệ người có ít nhất một phim gợi ý trùng tập đích. Recall là phần tập đích tìm được, lấy trung bình theo người, kể cả người không nhận được gợi ý. Mốc phổ biến đạt kết quả cao nhất trong phép thử này. Phép thử đo khả năng tìm lại các phim người dùng thích về sau. Mức giống nhau về nội dung giữa hai phim cần được đánh giá riêng.
+
+```powershell
+.\.venv\Scripts\python -m pip install -r models/collaborative/requirements-train.txt -r models/content/requirements-train.txt
+.\.venv\Scripts\python -m scripts.evaluate
+.\.venv\Scripts\python -m unittest discover -s tests -v
+```
+
+Lệnh đánh giá đọc bộ CSV đã giải nén và huấn luyện trong bộ nhớ. Các bài kiểm thử dùng chỉ mục đóng gói để kiểm tra thứ hạng, phim ít dữ liệu, lỗi tham số, khả năng cô lập lỗi dịch vụ và bảo toàn chỉ mục khi train thất bại.

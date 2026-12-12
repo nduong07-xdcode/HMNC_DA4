@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.py[cod]
+.run/
+.env
+data/ml-latest-small/
+*.building
+*.sqlite3-journal

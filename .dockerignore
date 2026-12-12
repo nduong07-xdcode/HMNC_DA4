@@ -1,0 +1,7 @@
+.venv
+.git
+.run
+**/__pycache__
+**/*.building
+data/ml-latest-small
+.env
