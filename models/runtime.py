@@ -4,9 +4,10 @@ import os
 import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path as PathParam, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Neighbor(BaseModel):
@@ -21,6 +22,46 @@ class Ranking(BaseModel):
     version: str
     movie_id: int
     items: list[Neighbor]
+
+
+class Favorites(BaseModel):
+    movie_ids: list[Annotated[int, Field(strict=True, gt=0, le=2_147_483_647)]] = Field(max_length=10_000)
+
+
+class Candidate(BaseModel):
+    movie_id: int
+    score: float
+    source_id: int
+
+
+class FavoriteRanking(BaseModel):
+    model: str
+    version: str
+    items: list[Candidate]
+
+
+def favorite_candidates(db, movie_ids):
+    """Sum reciprocal ranks across favorites and retain the best match as evidence."""
+    saved = set(movie_ids)
+    sources = sorted(saved)
+    scores = {}
+    best = {}
+    # Small batches work with SQLite builds limited to 999 bind parameters.
+    for start in range(0, len(sources), 500):
+        batch = sources[start:start + 500]
+        placeholders = ",".join("?" for _ in batch)
+        rows = db.execute(f"""
+            SELECT source, target, rank FROM neighbors
+            WHERE source IN ({placeholders}) ORDER BY source, rank
+        """, batch)
+        for source, target, rank in rows:
+            if target in saved:
+                continue
+            scores[target] = scores.get(target, 0.0) + 1 / (10 + rank)
+            if target not in best or rank < best[target][0]:
+                best[target] = (rank, source)
+    return [Candidate(movie_id=target, score=score, source_id=best[target][1])
+            for target, score in scores.items()]
 
 
 def create_api(model: str, module_file: str):
@@ -48,6 +89,12 @@ def create_api(model: str, module_file: str):
     def info():
         with snapshot() as (_, metadata):
             return metadata
+
+    @app.post("/v1/recommendations/favorites", response_model=FavoriteRanking)
+    def from_favorites(favorites: Favorites):
+        with snapshot() as (db, metadata):
+            return dict(model=model, version=metadata["version"],
+                        items=favorite_candidates(db, favorites.movie_ids))
 
     @app.get("/v1/movies/{movie_id}/similar", response_model=Ranking)
     def similar(movie_id: int = PathParam(gt=0, le=2_147_483_647), limit: int = Query(20, ge=1, le=20)):

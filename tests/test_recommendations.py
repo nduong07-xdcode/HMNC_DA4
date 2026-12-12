@@ -15,6 +15,67 @@ from models.content.api import app as content
 
 
 class Contracts(unittest.TestCase):
+    def test_inclusive_ranges_and_multiple_genres(self):
+        filters = {"year_min": 1995, "year_max": 2000, "rating_min": 3.5, "rating_max": 4,
+                   "genre": ["Animation", "Comedy"]}
+        with TestClient(app) as gateway:
+            result = gateway.get("/api/movies", params=filters).json()
+            self.assertEqual(result["total"], 10)
+            for movie in result["items"]:
+                self.assertTrue(1995 <= movie["year"] <= 2000)
+                self.assertTrue(3.5 <= movie["average_rating"] <= 4)
+                self.assertTrue({"Animation", "Comedy"}.issubset(movie["genres"]))
+            exact = gateway.get("/api/movies?q=Toy+Story&year_min=1995&year_max=1995"
+                                "&rating_min=3.9209&rating_max=3.9209").json()
+            self.assertEqual([item["movie_id"] for item in exact["items"]], [1])
+            self.assertEqual(gateway.get("/api/movies?rating_max=0").json()["total"], 0)
+            for query in ("year_min=2000&year_max=1990", "rating_min=4&rating_max=3",
+                          "year=1995&year_min=1990", "rating_min=-1", "rating_max=5.1"):
+                self.assertEqual(gateway.get("/api/movies?" + query).status_code, 422)
+
+    def test_favorites_fuse_both_models_and_exclude_saved_movies(self):
+        path = "/api/recommendations/favorites"
+        with TestClient(app) as gateway, TestClient(collaborative) as cf, TestClient(content) as tfidf:
+            offline = set()
+
+            def forward(request):
+                if request.url.port in offline:
+                    raise httpx.ConnectError("offline", request=request)
+                service = cf if request.url.port == 8011 else tfidf
+                response = service.post(request.url.path, content=request.content,
+                                        headers={"content-type": "application/json"})
+                return httpx.Response(response.status_code, json=response.json())
+
+            with httpx.Client(transport=httpx.MockTransport(forward)) as internal:
+                with patch.object(app.state, "client", internal):
+                    self.assertEqual(gateway.post(path, json={"movie_ids": []}).json()["items"], [])
+                    self.assertEqual(gateway.post(path, json={"movie_ids": [-1]}).status_code, 422)
+                    saved = [1, 3114, 260]
+                    result = gateway.post(path, json={"movie_ids": saved}).json()
+                    self.assertEqual(set(result["versions"]), {"collaborative", "content"})
+                    self.assertFalse(result["unavailable"])
+                    self.assertEqual(result, gateway.post(path, json={"movie_ids": [260, 3114, 1, 1]}).json())
+                    ids = [item["movie_id"] for item in result["items"]]
+                    self.assertTrue(ids)
+                    self.assertEqual(len(ids), len(set(ids)))
+                    self.assertFalse(set(ids).intersection(saved))
+                    scores = [item["score"] for item in result["items"]]
+                    self.assertEqual(scores, sorted(scores, reverse=True))
+                    self.assertTrue(any(len(item["reasons"]) == 2 for item in result["items"]))
+                    for item in result["items"]:
+                        for reason in item["reasons"]:
+                            self.assertIn(reason["source_id"], saved)
+                    single = gateway.post(path + "?limit=1", json={"movie_ids": [1]}).json()["items"]
+                    self.assertEqual([movie["movie_id"] for movie in single], [3114])
+                    self.assertAlmostEqual(single[0]["score"], 1 / 11 + 1 / 12)
+                    offline.add(8011)
+                    partial = gateway.post(path, json={"movie_ids": saved}).json()
+                    self.assertEqual(partial["unavailable"], ["collaborative"])
+                    self.assertEqual(set(partial["versions"]), {"content"})
+                    self.assertTrue(partial["items"])
+                    offline.add(8012)
+                    self.assertEqual(gateway.post(path, json={"movie_ids": saved}).status_code, 503)
+
     def test_genres_and_release_year(self):
         with TestClient(app) as gateway:
             catalog = gateway.get("/api/catalog").json()

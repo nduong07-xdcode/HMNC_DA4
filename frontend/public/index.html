@@ -16,8 +16,10 @@
     <a href="./" class="brand" aria-label="MovieMatch, trang chủ"><img alt="" width="35" height="35" src="favicon.svg"><span>Movie<span class="rust">Match</span></span></a>
     <nav aria-label="Điều hướng chính">
       <a id="home-link" href="./">Khám phá</a>
-      <a id="library-link" href="./#library">Thư viện phim</a>
+      <a id="library-link" href="./#library">Thư viện<span> phim</span></a>
+      <a id="filters-link" href="?view=filters">Bộ lọc</a>
       <a id="favorites-link" href="?view=favorites">Yêu thích <span id="favorite-count">0</span></a>
+      <a id="recommendations-link" href="?view=recommendations">Gợi ý<span> cho bạn</span></a>
       <a id="docs" class="docs" target="_blank" rel="noopener">API <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
@@ -43,6 +45,7 @@
       <section id="library" aria-labelledby="library-title">
         <div class="section-head library-head">
           <div><h2 id="library-title">Thư viện phim</h2><p id="summary" aria-live="polite">Đang tải danh mục…</p></div>
+          <a id="recommend-from-saved" class="primary-action" href="?view=recommendations" hidden>Gợi ý từ phim yêu thích →</a>
           <div id="filter-bar" class="filter-bar" aria-label="Bộ lọc phim" role="group" hidden>
             <details id="genre-filter">
               <summary>Thể loại<span id="genre-count"></span></summary>
@@ -54,6 +57,37 @@
             <label class="year-filter">Năm ra mắt <select id="year"><option value="">Tất cả</option></select></label>
           </div>
         </div>
+        <form id="advanced-filters" hidden>
+          <div class="filter-fields">
+            <label class="filter-title">Tên phim
+              <input id="filter-query" name="q" type="search" maxlength="200" placeholder="Nhập tên phim…" autocomplete="off">
+            </label>
+            <fieldset>
+              <legend>Năm ra mắt</legend>
+              <div class="range">
+                <label>Từ <input name="year_min" type="number" inputmode="numeric" min="1000" max="9999" aria-label="Từ năm"></label>
+                <label>đến <input name="year_max" type="number" inputmode="numeric" min="1000" max="9999" aria-label="Đến năm"></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Điểm trung bình <span>· 0 đến 5 sao</span></legend>
+              <div class="range">
+                <label>Từ <input name="rating_min" type="text" inputmode="decimal" placeholder="0" aria-label="Điểm tối thiểu"></label>
+                <label>đến <input name="rating_max" type="text" inputmode="decimal" placeholder="5" aria-label="Điểm tối đa"></label>
+              </div>
+            </fieldset>
+          </div>
+          <fieldset>
+            <legend>Thể loại <span>· Phim phải có tất cả thể loại đã chọn</span></legend>
+            <div id="filter-genres"></div>
+          </fieldset>
+          <div class="filter-actions">
+            <button class="primary-action" type="submit">Áp dụng bộ lọc</button>
+            <button id="reset-advanced" class="text-button" type="button">Đặt lại</button>
+            <p id="filter-error" role="alert"></p>
+          </div>
+        </form>
+        <p id="model-warning" role="status" hidden></p>
         <div class="filter-tags">
           <div id="active-genres" aria-label="Thể loại đã chọn"></div>
           <button type="button" id="clear-filters" hidden>Xóa bộ lọc</button>

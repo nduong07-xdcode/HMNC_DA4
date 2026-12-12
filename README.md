@@ -6,6 +6,10 @@ Nhấn ♡ trong thư viện, trang chi tiết hoặc danh sách gợi ý để 
 
 Trong **Thư viện phim** và **Yêu thích**, chọn một hoặc nhiều thể loại rồi chọn năm ra mắt. Kết quả gồm các phim thuộc tất cả thể loại đã chọn và đúng năm nếu có chọn năm. **Xóa bộ lọc** giữ lại từ khóa tìm kiếm.
 
+Tab **Bộ lọc** tìm trên toàn bộ thư viện theo tên, nhiều thể loại, khoảng năm ra mắt và khoảng điểm trung bình từ 0 đến 5. Có thể để trống một hoặc cả hai mốc. Các khoảng đều tính cả hai đầu. Phim thiếu năm hoặc điểm chỉ bị loại khi lọc theo trường tương ứng. Điểm thập phân có thể nhập bằng dấu phẩy hoặc dấu chấm.
+
+Tab **Gợi ý cho bạn** lấy tất cả phim đã lưu trên trình duyệt làm đầu vào. Khi mở tab này, trình duyệt gửi danh sách mã phim đến backend để tính gợi ý. Backend xử lý trong từng yêu cầu và không lưu danh sách. Bên dưới mỗi phim có tên phim yêu thích và mô hình đã đề xuất. Danh sách cập nhật khi thêm hoặc bỏ yêu thích.
+
 ## Chạy bản đã huấn luyện
 
 Từ thư mục gốc trong PowerShell, với Python 3.12:
@@ -66,12 +70,18 @@ Nếu đổi bộ dữ liệu phim, tạo lại danh mục bằng `python -m bac
 | --- | --- |
 | `GET /api/catalog` | Tổng số phim, lượt đánh giá, các thể loại và danh sách năm ra mắt giảm dần |
 | `GET /api/movies?q=Toy&genre=Animation&genre=Comedy&year=1995&limit=8&offset=0` | Lặp tham số `genre` để yêu cầu đồng thời nhiều thể loại. `year` lọc chính xác theo năm. Kết quả gồm danh sách phim và tổng số phim khớp trước phân trang. |
+| `GET /api/movies?genre=Animation&genre=Comedy&year_min=1995&year_max=2000&rating_min=3.5&rating_max=4` | Lọc theo khoảng năm và điểm trung bình. Dùng riêng `year` nếu cần đúng một năm. Khoảng đảo ngược trả HTTP 422. |
 | `GET /api/movies/1` | Chi tiết một phim |
 | `GET /api/models` | Các mô hình có thể chọn |
 | `GET /api/movies/1/similar?model=collaborative&limit=5` | Phim nguồn, mô hình, phiên bản và danh sách đã ghép metadata |
+| `POST /api/recommendations/favorites?limit=40` | Gửi JSON `{"movie_ids":[1,3114,260]}` để nhận phim gợi ý, điểm xếp hạng, lý do, phiên bản và danh sách mô hình tạm ngừng. Mặc định trả tối đa 40 phim, có thể đặt giới hạn từ 1 đến 100. |
 | `GET /health` | Kiểm tra danh mục ở backend hoặc chỉ mục ở dịch vụ mô hình |
 
 Mỗi mô hình cung cấp `GET /v1/movies/{movie_id}/similar?limit=1..20` và `GET /v1/metadata`. Kết quả chứa `model`, `version`, `movie_id`, `items`. Mỗi phần tử có `rank`, `movie_id`, `similarity` và `common_raters` (null với mô hình nội dung). ID phim lạ trả 404, giới hạn ngoài khoảng trả 422, phim đã biết nhưng thiếu bằng chứng trả 200 với danh sách rỗng.
+
+Mỗi mô hình cũng nhận `POST /v1/recommendations/favorites` với cùng cấu trúc JSON, tối đa 10.000 mã phim. Mô hình bỏ mã trùng, loại phim đã lưu và cộng `1 / (10 + hạng)` mỗi lần một ứng viên xuất hiện trong 20 phim tương tự của một phim yêu thích. Mô hình giữ mã phim nguồn có thứ hạng tốt nhất trong `source_id`.
+
+Backend cộng điểm của lọc cộng tác và mô hình nội dung với trọng số bằng nhau, xếp giảm dần và dùng mã phim tăng dần khi bằng điểm. Nếu một mô hình tạm ngừng, backend trả gợi ý từ mô hình còn lại và ghi tên mô hình lỗi trong `unavailable`. Nếu cả hai cùng gặp lỗi, API trả HTTP 503.
 
 Tài liệu tương tác của từng dịch vụ có thể dùng để gọi thử trực tiếp. [Backend](http://127.0.0.1:8000/docs) · [Lọc cộng tác](http://127.0.0.1:8011/docs) · [Theo nội dung](http://127.0.0.1:8012/docs)
 
@@ -108,7 +118,7 @@ Thay `content` bằng `collaborative`, `backend` hoặc `frontend` để cập n
 
 Blueprint `render.yaml` khai báo project `HMNC_DA4_MM` và môi trường `Production`. Nhánh `main` cung cấp hai tài nguyên.
 
-- **hmnc-da4-mm-backend** là Web Service Python gói Free ở Singapore. API chính lắng nghe trên `$PORT`. Hai API mô hình chạy trong các tiến trình riêng, đọc chỉ mục đã train và nhận yêu cầu HTTP qua Unix socket nội bộ. Có thể đặt `MODEL_COLLABORATIVE_URL` hoặc `MODEL_CONTENT_URL` để chuyển riêng mô hình đó sang dịch vụ khác. Backend phục vụ các API GET công khai và cho phép đọc từ các origin khác.
+- **hmnc-da4-mm-backend** là Web Service Python gói Free ở Singapore. API chính lắng nghe trên `$PORT`. Hai API mô hình chạy trong các tiến trình riêng, đọc chỉ mục đã train và nhận yêu cầu HTTP qua Unix socket nội bộ. Có thể đặt `MODEL_COLLABORATIVE_URL` hoặc `MODEL_CONTENT_URL` để chuyển riêng mô hình đó sang dịch vụ khác. Backend cho phép gọi API GET và POST từ các origin khác.
 - **hmnc-da4-mm-frontend** là Static Site xuất bản `frontend/public`. Khi build, Render truyền URL HTTPS thực tế của backend qua `MOVIEMATCH_API_URL`. Frontend cho phép chờ tối đa 90 giây khi Web Service khởi động lại.
 
 Mở Blueprint trong workspace Render của bạn để triển khai, sau đó kiểm tra `/health` ở backend và tìm *Toy Story* từ URL của Static Site. [Mở Blueprint trên Render](https://render.com/deploy?repo=https://github.com/nduong07-xdcode/HMNC_DA4)
