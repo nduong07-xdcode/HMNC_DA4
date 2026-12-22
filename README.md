@@ -10,6 +10,8 @@ Tab **Bộ lọc** tìm trên toàn bộ thư viện theo tên, nhiều thể lo
 
 Tab **Gợi ý cho bạn** lấy tất cả phim đã lưu trên trình duyệt làm đầu vào. Khi mở tab này, trình duyệt gửi danh sách mã phim đến backend để tính gợi ý. Backend xử lý trong từng yêu cầu và không lưu danh sách. Bên dưới mỗi phim có tên phim yêu thích và mô hình đã đề xuất. Danh sách cập nhật khi thêm hoặc bỏ yêu thích.
 
+Trang **Khám phá** có ba bộ sưu tập. **Phổ biến** xếp theo số lượt đánh giá. **Điểm cao** xếp theo điểm trung bình với ít nhất 50 lượt đánh giá. **Năm ra mắt gần nhất** xếp theo năm trong MovieLens Latest Small, bản tháng 9/2018. Tab **Bộ lọc** cho phép đổi số lượt đánh giá tối thiểu và chọn thêm cách xếp theo tên phim A–Z. Trong trang chi tiết, bấm một nhãn thể loại để duyệt các phim cùng thể loại.
+
 ## Chạy bản đã huấn luyện
 
 Từ thư mục gốc trong PowerShell, với Python 3.12:
@@ -25,6 +27,21 @@ Mở [MovieMatch](http://127.0.0.1:5173). Tìm **Toy Story**, chọn bản năm 
 ```powershell
 .\.venv\Scripts\python scripts/serve.py --stop
 ```
+
+## Thêm ảnh bìa phim
+
+MovieLens cung cấp mã `movieId` và liên kết `tmdbId` trong `data/ml-latest-small/links.csv`. Frontend tra ảnh trong [posters.json](frontend/public/posters.json) theo `movieId`. Giao diện có ảnh TMDB cho một nhóm phim và hiển thị thẻ có tên phim khi thiếu ảnh hoặc ảnh không tải được.
+
+- **Thêm ảnh thủ công.** Đặt ảnh bạn có quyền sử dụng trong `frontend/public/assets/posters/`. Dùng đường dẫn tương đối làm giá trị cho mã phim, ví dụ `"1": "assets/posters/toy-story.webp"`. Ảnh dọc tỷ lệ 2:3 phù hợp với khung thẻ phim.
+- **Bổ sung từ TMDB.** Tạo API Read Access Token trong tài khoản TMDB. Đặt token vào biến môi trường `TMDB_READ_TOKEN` của phiên PowerShell rồi chạy các lệnh bên dưới. Script đọc `tmdbId` trong MovieLens và lưu `poster_path` theo `movieId`. Token chỉ dùng khi nhập dữ liệu. Trình duyệt tải ảnh từ CDN TMDB và không cần token. [Movie Details API](https://developer.themoviedb.org/reference/movie-details) · [Cách dựng URL ảnh](https://developer.themoviedb.org/docs/image-basics) · [Điều kiện dùng và ghi nguồn](https://developer.themoviedb.org/docs/faq)
+
+```powershell
+# Chỉ chạy fetch_data nếu chưa có data/ml-latest-small/links.csv.
+.\.venv\Scripts\python scripts/fetch_data.py
+.\.venv\Scripts\python scripts/import_posters.py --limit 100
+```
+
+Chạy lại để nhập lô tiếp theo. Script giữ các mục sẵn có, kể cả ảnh thêm thủ công, và ghi `null` cho phim thiếu ảnh trên TMDB. Xóa mục `null` tương ứng nếu muốn thử lấy lại ảnh cho phim đó. Cập nhật `posters.json` và các ảnh cục bộ đi kèm khi xuất bản frontend.
 
 ## Kiến trúc và quyền sở hữu dữ liệu
 
@@ -71,6 +88,7 @@ Nếu đổi bộ dữ liệu phim, tạo lại danh mục bằng `python -m bac
 | `GET /api/catalog` | Tổng số phim, lượt đánh giá, các thể loại và danh sách năm ra mắt giảm dần |
 | `GET /api/movies?q=Toy&genre=Animation&genre=Comedy&year=1995&limit=8&offset=0` | Lặp tham số `genre` để yêu cầu đồng thời nhiều thể loại. `year` lọc chính xác theo năm. Kết quả gồm danh sách phim và tổng số phim khớp trước phân trang. |
 | `GET /api/movies?genre=Animation&genre=Comedy&year_min=1995&year_max=2000&rating_min=3.5&rating_max=4` | Lọc theo khoảng năm và điểm trung bình. Dùng riêng `year` nếu cần đúng một năm. Khoảng đảo ngược trả HTTP 422. |
+| `GET /api/movies?sort=rating&votes_min=50` | Lấy phim có ít nhất 50 lượt đánh giá và xếp theo điểm trung bình. Các giá trị sắp xếp gồm `popular` (mặc định), `rating`, `recent` và `title`. |
 | `GET /api/movies/1` | Chi tiết một phim |
 | `GET /api/models` | Các mô hình có thể chọn |
 | `GET /api/movies/1/similar?model=collaborative&limit=5` | Phim nguồn, mô hình, phiên bản và danh sách đã ghép metadata |

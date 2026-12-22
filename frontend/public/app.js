@@ -1,17 +1,22 @@
 import { favoriteCount, favoriteMovies, isFavorite, onFavoritesStorageChange, setFavorite } from "./favorites.js";
-import { advancedValues, bindAdvancedFilters, genreLabel, showAdvancedFilters, showGenres } from "./filters.js";
+import { advancedValues, bindAdvancedFilters, genreLabel, showAdvancedFilters, showGenres, sortLabels, sortOptions } from "./filters.js";
 
 const $ = (id) => document.getElementById(id);
 const api = window.MOVIEMATCH_API_URL.replace(/\/$/, "");
 const number = new Intl.NumberFormat("vi-VN");
 const rating = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const perPage = 8;
+const perPage = 12;
 const viewTitles = {filters:"Bộ lọc phim", favorites:"Phim yêu thích", recommendations:"Gợi ý cho bạn"};
 const modelNames = {collaborative:"Lọc cộng tác", content:"Theo nội dung"};
 let inFlight;
 let modelList;
 let catalog;
 let suggestions;
+let posters = {};
+const loadPosters = fetch("./posters.json", {signal: AbortSignal.timeout(5000)})
+  .then(response => response.ok ? response.json() : {})
+  .then(index => { posters = index || {}; })
+  .catch(() => {});
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -125,40 +130,53 @@ function favoriteButton(film, withLabel = false) {
   return button;
 }
 
-function table(items, ranked, model = "") {
-  const wrap = el("div", "film-list");
-  const header = el("div", "list-labels film-row");
-  for (const name of [ranked ? "Hạng" : "Năm", "Tên phim", ranked ? "Tương đồng" : "Thể loại", "Điểm phim", "Lưu"]) {
-    header.append(el("span", "", name));
+function poster(film, lazy = true) {
+  const cover = el("div", "poster");
+  cover.setAttribute("aria-hidden", "true");
+  cover.style.setProperty("--poster-hue", String(film.movie_id * 47 % 360));
+  cover.append(el("span", "poster-title", film.title));
+  const path = posters[film.movie_id];
+  if (typeof path !== "string") return cover;
+  const tmdb = /^\/[A-Za-z0-9_-]+\.(jpe?g|png|webp)$/.test(path);
+  const local = /^assets\/posters\/[A-Za-z0-9_-]+\.(jpe?g|png|webp|avif)$/.test(path);
+  if (local || tmdb) {
+    const image = el("img");
+    image.alt = "";
+    image.width = 342;
+    image.height = 513;
+    if (lazy) image.loading = "lazy";
+    image.decoding = "async";
+    image.addEventListener("error", () => image.remove(), {once:true});
+    image.src = tmdb ? "https://image.tmdb.org/t/p/w342" + path : path;
+    cover.append(image);
   }
-  wrap.append(header);
+  return cover;
+}
+
+function filmCards(items, ranked, model = "") {
+  const grid = el("div", "film-grid");
   for (const film of items) {
-    const row = el("article", "film-row");
-    row.append(el("span", "year", ranked ? String(film.rank).padStart(2, "0") : film.year || "—"));
-    const title = el("div", "film-name");
-    const a = linkToMovie(film, model);
-    title.append(a);
-    const labels = film.genres.map(genreLabel);
-    const mobileMeta = [ranked ? film.year : "", labels.join(" · ")].filter(Boolean).join("  /  ");
-    title.append(el("small", ranked ? "detail-meta" : "mobile-meta", mobileMeta));
-    if (film.reason) title.append(el("small", "reason", film.reason));
-    row.append(title);
-    const attr = el("div", "attribute");
+    const card = el("article", "film-card");
+    const cover = poster(film);
+    const score = film.average_rating === null ? "—" : rating.format(film.average_rating);
+    const badge = el("span", "rating-badge", "★ " + score);
+    badge.title = "Điểm MovieLens / 5";
+    const info = el("div", "film-info");
+    const title = el("h3");
+    title.append(linkToMovie(film, model));
+    const genre = film.genres.slice(0, 2).map(genreLabel).join(" · ");
+    info.append(title, el("p", "film-meta", [film.year, genre].filter(Boolean).join(" · ") || "Chưa có thể loại"),
+      el("small", "votes", number.format(film.rating_count) + " lượt đánh giá"));
     if (ranked) {
-      attr.append(el("strong", "score", film.similarity.toLocaleString("vi-VN", {maximumFractionDigits:3, minimumFractionDigits:3})));
-      if (film.common_raters !== null) attr.append(el("small", "", number.format(film.common_raters) + " người chấm chung"));
-    } else {
-      attr.textContent = labels.join(" · ") || "Chưa phân loại";
+      const similarity = film.similarity.toLocaleString("vi-VN", {maximumFractionDigits:3, minimumFractionDigits:3});
+      info.append(el("small", "reason", "Hạng " + film.rank + " · Tương đồng " + similarity));
+      if (film.common_raters != null) info.append(el("small", "votes", number.format(film.common_raters) + " người chấm chung"));
     }
-    const stars = el("div", "rating");
-    stars.append(el("span", "star", "★"), document.createTextNode(film.average_rating === null ? " —" : " " + rating.format(film.average_rating)));
-    stars.append(el("small", "", number.format(film.rating_count) + " lượt"));
-    row.append(attr, stars, favoriteButton(film));
-    // The actual anchor covers the row via CSS, preserving native link behavior.
-    wrap.append(row);
+    if (film.reason) info.append(el("small", "reason", film.reason));
+    card.append(cover, badge, favoriteButton(film), info);
+    grid.append(card);
   }
-  if (ranked) wrap.classList.add("ranked");
-  return wrap;
+  return grid;
 }
 
 function pageButtons(current, total) {
@@ -235,7 +253,7 @@ function localResults(films, selected, year, offset) {
 }
 
 async function catalogResults(state, selected, year, offset, signal) {
-  const args = new URLSearchParams({q: state.get("q") || "", offset, limit: perPage});
+  const args = new URLSearchParams({q: state.get("q") || "", offset, limit: perPage, ...sortOptions(state)});
   selected.forEach(name => args.append("genre", name));
   const advanced = currentView() === "filters";
   if (advanced) {
@@ -277,6 +295,7 @@ async function showLibrary(signal) {
   const selected = [...new Set(names.filter(name => name && name.length <= 40 && !name.includes("|")))].slice(0, 40);
   const view = currentView();
   const advanced = view === "filters";
+  const {sort, votes_min} = sortOptions(state);
   const requested = Number(state.get("page") || 1);
   const page = Number.isSafeInteger(requested) && requested > 0 && requested <= 100000 ? requested : 1;
   if ($("library").dataset.view !== view) {
@@ -286,7 +305,15 @@ async function showLibrary(signal) {
   }
   $("query").value = query;
   $("pagination").replaceChildren();
-  $("library-title").textContent = viewTitles[view] || (query ? "Kết quả tìm kiếm" : "Thư viện phim");
+  const collection = [...$("collections").querySelectorAll("a")].find(link =>
+    sort === link.dataset.sort && votes_min === Number(link.dataset.votes || 0));
+  $("collections").hidden = view !== "library";
+  for (const link of $("collections").querySelectorAll("a")) {
+    if (link === collection) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  $("library-title").textContent = viewTitles[view] || (query ? "Kết quả tìm kiếm" :
+    collection?.dataset.sort === "popular" ? "Phim phổ biến" : collection?.textContent || "Thư viện phim");
   $("recommend-from-saved").hidden = view !== "favorites" || !favoriteCount();
   $("model-warning").hidden = true;
   $("filter-bar").hidden = true;
@@ -307,7 +334,8 @@ async function showLibrary(signal) {
   } else {
     results = await catalogResults(state, selected, year, offset, signal);
     if (signal.aborted) return;
-    summary = (query ? ' phim khớp với “' + query + '”' : " phim") + " · Xếp theo số lượt đánh giá";
+    summary = (query ? ' phim khớp với “' + query + '”' : " phim") + " · " + sortLabels[sort] +
+      (votes_min ? " · Từ " + number.format(votes_min) + " lượt đánh giá" : "");
   }
   const last = Math.max(1, Math.ceil(results.total / perPage));
   if (page > last) {
@@ -315,7 +343,9 @@ async function showLibrary(signal) {
     return render();
   }
   $("summary").textContent = number.format(results.total) + summary;
-  if (results.items.length) $("catalog-results").replaceChildren(table(results.items, false));
+  await loadPosters;
+  if (signal.aborted) return;
+  if (results.items.length) $("catalog-results").replaceChildren(filmCards(results.items, false));
   else showEmptyResults(view);
   pageButtons(page, results.total);
 }
@@ -329,16 +359,23 @@ async function showDetail(id, signal) {
   $("models").replaceChildren();
   $("model-description").textContent = "";
   const [film, models] = await Promise.all([request("/api/movies/" + encodeURIComponent(id), signal),
-    modelList || request("/api/models", signal)]);
+    modelList || request("/api/models", signal), loadPosters]);
   if (signal.aborted) return;
   modelList = models;
   const selected = models.find(m => m.id === state.get("model")) || models[0];
   document.title = film.title + " · MovieMatch";
-  const source = $("source"), meta = el("p", "source-meta");
-  meta.textContent = [film.year, ...film.genres.map(genreLabel)].filter(Boolean).join("  ·  ");
+  const source = $("source"), meta = el("div", "source-meta");
+  if (film.year) meta.append(el("span", "", String(film.year)));
+  for (const name of film.genres) {
+    const link = el("a", "genre-chip", genreLabel(name));
+    link.href = "?genre=" + encodeURIComponent(name) + "#library";
+    meta.append(link);
+  }
   const stats = el("p", "source-stats", film.average_rating === null ? "Chưa có đánh giá" :
     "★ " + rating.format(film.average_rating) + " / 5   ·   " + number.format(film.rating_count) + " lượt đánh giá");
-  source.replaceChildren(meta, el("h1", "", film.title), stats, favoriteButton(film, true));
+  const info = el("div", "source-info");
+  info.append(el("h1", "", film.title), meta, stats, favoriteButton(film, true));
+  source.replaceChildren(poster(film, false), info);
   if (!selected) return notice($("rankings"), "Chưa cấu hình mô hình gợi ý.");
   $("model-description").textContent = selected.description;
   for (const model of models) {
@@ -349,7 +386,7 @@ async function showDetail(id, signal) {
   notice($("rankings"), "Đang lấy gợi ý…");
   const result = await request("/api/movies/" + encodeURIComponent(id) + "/similar?model=" + encodeURIComponent(selected.id), signal);
   if (signal.aborted) return;
-  if (result.items.length) $("rankings").replaceChildren(table(result.items, true, selected.id));
+  if (result.items.length) $("rankings").replaceChildren(filmCards(result.items, true, selected.id));
   else notice($("rankings"), "Mô hình này chưa có đủ dữ liệu cho phim đã chọn. Bạn có thể thử một mô hình khác.");
 }
 
@@ -360,7 +397,8 @@ async function render(scrollTo) {
   const view = currentView();
   $("discovery").hidden = Boolean(id);
   $("detail").hidden = !id;
-  document.querySelector(".hero").hidden = view !== "library";
+  document.querySelector(".hero").hidden = view !== "library" || params().has("q") ||
+    params().has("sort") || params().has("genre") || params().has("year") || params().has("page");
   if (view !== "recommendations") suggestions = null;
   for (const name of Object.keys(viewTitles)) {
     const link = $(name + "-link");
@@ -384,11 +422,20 @@ async function render(scrollTo) {
 }
 
 function search(query) {
-  navigate({ q: query.trim(), page:null, movie:null, model:null }, "library");
+  const view = currentView();
+  const local = view === "favorites" || view === "recommendations";
+  navigate({q: query.trim(), page:null, movie:null, model:null,
+    ...(local ? {view:null, genre:null, year:null} : {})}, view === "filters" ? "results" : "library");
 }
 $("search").addEventListener("submit", event => { event.preventDefault(); search($("query").value); });
 bindAdvancedFilters(navigate);
-document.querySelectorAll(".examples button").forEach(b => b.addEventListener("click", () => search(b.textContent)));
+$("collections").addEventListener("click", event => {
+  const link = event.target.closest("a");
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  navigate({sort:link.dataset.sort === "popular" ? null : link.dataset.sort,
+    votes_min:link.dataset.votes || null, page:null}, "library");
+});
 $("genre-options").addEventListener("change", () => {
   const names = Array.from($("genre-options").querySelectorAll("input:checked"), input => input.value);
   navigate({genre:names, page:null});
@@ -423,7 +470,7 @@ for (const id of ["library-link", "filters-link", "favorites-link", "recommendat
     const target = new URL(event.currentTarget.href);
     if (id === "filters-link" && currentView() === "library") {
       for (const [key, value] of params()) {
-        if (["q", "genre", "year"].includes(key)) target.searchParams.append(key, value);
+        if (["q", "genre", "year", "sort", "votes_min"].includes(key)) target.searchParams.append(key, value);
       }
     }
     $("favorite-message").textContent = "";

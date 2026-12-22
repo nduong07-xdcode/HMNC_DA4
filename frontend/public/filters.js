@@ -1,6 +1,19 @@
 const form = document.getElementById("advanced-filters");
 const error = document.getElementById("filter-error");
 const ranges = ["year_min", "year_max", "rating_min", "rating_max"];
+export const sortLabels = {
+  popular: "Nhiều lượt đánh giá", rating: "Điểm trung bình cao",
+  recent: "Năm ra mắt gần nhất", title: "Tên phim A–Z"
+};
+
+export function sortOptions(state) {
+  const sort = state.get("sort");
+  const votes = Number(state.get("votes_min"));
+  return {
+    sort: Object.hasOwn(sortLabels, sort) ? sort : "popular",
+    votes_min: Number.isInteger(votes) && votes > 0 && votes <= 2147483647 ? votes : 0
+  };
+}
 const genres = {
   Action:"Hành động", Adventure:"Phiêu lưu", Animation:"Hoạt hình", Children:"Thiếu nhi",
   Comedy:"Hài", Crime:"Tội phạm", Documentary:"Tài liệu", Drama:"Chính kịch", Fantasy:"Kỳ ảo",
@@ -45,6 +58,9 @@ export function showAdvancedFilters(state, catalog, selected) {
   fields.year_max.placeholder = catalog.years[0] || "";
   const values = advancedValues(state);
   for (const name of ranges) fields[name].value = values[name] || "";
+  const {sort, votes_min} = sortOptions(state);
+  fields.sort.value = sort;
+  fields.votes_min.value = votes_min || "";
   error.textContent = "";
 
   showGenres(document.getElementById("filter-genres"), catalog.genres, selected);
@@ -56,7 +72,9 @@ export function bindAdvancedFilters(navigate) {
   form.addEventListener("submit", event => {
     event.preventDefault();
     const data = new FormData(form);
-    const changes = {q: data.get("q").trim(), genre: data.getAll("genre"), year: null, page: null};
+    const {sort, votes_min} = sortOptions(data);
+    const changes = {q: data.get("q").trim(), genre: data.getAll("genre"), year: null,
+      sort: sort === "popular" ? null : sort, votes_min: votes_min || null, page: null};
     for (const name of ranges) {
       const value = data.get(name).trim().replace(",", ".");
       if (value && name.startsWith("rating_") && (!/^(\d+(\.\d*)?|\.\d+)$/.test(value) || Number(value) > 5)) {
@@ -80,6 +98,6 @@ export function bindAdvancedFilters(navigate) {
   });
   document.getElementById("reset-advanced").addEventListener("click", () => {
     navigate({q: null, genre: null, year: null, year_min: null, year_max: null,
-      rating_min: null, rating_max: null, page: null});
+      rating_min: null, rating_max: null, votes_min: null, sort: null, page: null});
   });
 }

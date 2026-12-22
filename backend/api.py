@@ -2,13 +2,13 @@ import json
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException, Path as ApiPath, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.catalog import engine, movies, normalize, public_movie
@@ -153,6 +153,8 @@ def search(
     year_max: int | None = Query(None, ge=1000, le=9999),
     rating_min: float | None = Query(None, ge=0, le=5),
     rating_max: float | None = Query(None, ge=0, le=5),
+    votes_min: int = Query(0, ge=0, le=2_147_483_647),
+    sort: Literal["popular", "rating", "recent", "title"] = "popular",
     offset: int = Query(0, ge=0, le=2_147_483_647),
     limit: int = Query(12, ge=1, le=100),
 ):
@@ -175,9 +177,19 @@ def search(
             filters.append(column >= lower)
         if upper is not None:
             filters.append(column <= upper)
+    if votes_min:
+        filters.append(movies.c.rating_count >= votes_min)
+    order = {
+        "popular": (movies.c.rating_count.desc(),),
+        "rating": (case((movies.c.average_rating.is_(None), 1), else_=0),
+                   movies.c.average_rating.desc(), movies.c.rating_count.desc()),
+        "recent": (case((movies.c.year.is_(None), 1), else_=0),
+                   movies.c.year.desc(), movies.c.rating_count.desc()),
+        "title": (movies.c.search_key,),
+    }[sort]
     with engine.connect() as db:
         total = db.scalar(select(func.count()).select_from(movies).where(*filters))
-        query = select(movies).where(*filters).order_by(movies.c.rating_count.desc(), movies.c.movie_id)
+        query = select(movies).where(*filters).order_by(*order, movies.c.movie_id)
         items = [public_movie(r) for r in db.execute(query.limit(limit).offset(offset))]
     return {"total": total, "items": items}
 
