@@ -15,7 +15,7 @@
         sessionStorage.setItem(guestKey, "1");
       } catch {
         document.getElementById("status").textContent =
-          "HĂ£y cho phĂ©p trĂ¬nh duyá»‡t lÆ°u phiĂªn Ä‘á»ƒ tiáº¿p tá»¥c vá»›i tÆ° cĂ¡ch khĂ¡ch.";
+          "HÄ‚Â£y cho phÄ‚Â©p trÄ‚Â¬nh duyĂ¡Â»â€¡t lĂ†Â°u phiÄ‚Âªn Ă„â€˜Ă¡Â»Æ’ tiĂ¡ÂºÂ¿p tĂ¡Â»Â¥c vĂ¡Â»â€ºi tĂ†Â° cÄ‚Â¡ch khÄ‚Â¡ch.";
         return;
       }
       location.replace(destination);
@@ -39,26 +39,30 @@
   checkGuest();
   window.addEventListener("pageshow", checkGuest);
 
-  document.addEventListener("DOMContentLoaded", () => {
-    const menu = document.querySelector(".project-menu");
+  document.addEventListener("click", (event) => {
+    const menu = event.target.closest(".project-menu");
+    if (!menu) return;
     const drawer = menu.querySelector("dialog");
-    const api = menu.querySelector("[data-model-api]");
+    if (event.target.closest(".menu-toggle")) {
+      drawer.showModal();
+      return;
+    }
+    if (event.target.closest("[data-end-guest]")) {
+      event.preventDefault();
+      sessionStorage.removeItem(guestKey);
+      checkGuest();
+      return;
+    }
+    if (event.target.closest("a, button") || event.clientX < drawer.getBoundingClientRect().left) {
+      drawer.close();
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const api = document.querySelector(".project-menu [data-model-api]");
     if (api) {
       const base = typeof API_BASE_URL === "string" ? API_BASE_URL : window.MOVIEMATCH_API_URL;
       api.href = new URL("/docs", base);
     }
-
-    menu.querySelector("[data-end-guest]").addEventListener("click", (event) => {
-      event.preventDefault();
-      sessionStorage.removeItem(guestKey);
-      checkGuest();
-    });
-
-    menu.querySelector(".menu-toggle").addEventListener("click", () => drawer.showModal());
-    drawer.addEventListener("click", (event) => {
-      if (event.target.closest("a, button") || event.clientX < drawer.getBoundingClientRect().left) {
-        drawer.close();
-      }
-    });
   });
 })();
