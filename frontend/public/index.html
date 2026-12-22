@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#101319">
   <title>MovieMatch · Khám phá phim</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script src="login/access.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="config.js"></script>
   <script type="module" src="app.js"></script>
@@ -27,6 +28,20 @@
       <input id="query" name="q" type="search" placeholder="Tìm tên phim…" maxlength="200" autocomplete="off">
       <button type="submit">Tìm phim</button>
     </form>
+    <details class="project-menu">
+      <summary>Menu</summary>
+      <div class="project-menu-panel">
+        <strong>DA4 · MovieMatch</strong>
+        <p>Khám phá phim và nhận gợi ý từ các mô hình MovieLens.</p>
+        <p class="project-account">Tài khoản · Khách</p>
+        <a href="#" data-model-api>API mô hình</a>
+        <a href="./#library">Thư viện phim</a>
+        <a href="?view=filters">Bộ lọc</a>
+        <a href="?view=favorites">Phim yêu thích</a>
+        <a href="?view=recommendations">Gợi ý cho bạn</a>
+        <a class="end-guest" href="login/index.html" data-end-guest>Thoát chế độ khách</a>
+      </div>
+    </details>
   </div></header>
 
   <main id="main" class="wrap">
