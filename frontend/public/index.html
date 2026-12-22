@@ -28,9 +28,10 @@
       <input id="query" name="q" type="search" placeholder="Tìm tên phim…" maxlength="200" autocomplete="off">
       <button type="submit">Tìm phim</button>
     </form>
-    <details class="project-menu">
-      <summary>Menu</summary>
-      <div class="project-menu-panel">
+    <div class="project-menu">
+      <button class="menu-toggle" type="button" aria-label="Mở menu" aria-haspopup="dialog" aria-controls="project-drawer"></button>
+      <dialog id="project-drawer" class="project-menu-panel" aria-label="Menu dự án">
+        <button class="menu-close" type="button" aria-label="Đóng menu" autofocus>×</button>
         <strong>DA4 · MovieMatch</strong>
         <p>Khám phá phim và nhận gợi ý từ các mô hình MovieLens.</p>
         <p class="project-account">Tài khoản · Khách</p>
@@ -40,8 +41,8 @@
         <a href="?view=favorites">Phim yêu thích</a>
         <a href="?view=recommendations">Gợi ý cho bạn</a>
         <a class="end-guest" href="login/index.html" data-end-guest>Thoát chế độ khách</a>
-      </div>
-    </details>
+      </dialog>
+    </div>
   </div></header>
 
   <main id="main" class="wrap">

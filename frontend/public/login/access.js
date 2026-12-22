@@ -15,7 +15,7 @@
         sessionStorage.setItem(guestKey, "1");
       } catch {
         document.getElementById("status").textContent =
-          "Hãy cho phép trình duyệt lưu phiên để tiếp tục với tư cách khách.";
+          "HĂ£y cho phĂ©p trĂ¬nh duyá»‡t lÆ°u phiĂªn Ä‘á»ƒ tiáº¿p tá»¥c vá»›i tÆ° cĂ¡ch khĂ¡ch.";
         return;
       }
       location.replace(destination);
@@ -41,7 +41,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     const menu = document.querySelector(".project-menu");
-    const summary = menu.querySelector("summary");
+    const drawer = menu.querySelector("dialog");
     const api = menu.querySelector("[data-model-api]");
     if (api) {
       const base = typeof API_BASE_URL === "string" ? API_BASE_URL : window.MOVIEMATCH_API_URL;
@@ -54,16 +54,11 @@
       checkGuest();
     });
 
-    menu.addEventListener("click", (event) => {
-      if (event.target.closest("a, button")) menu.open = false;
-    });
-    document.addEventListener("click", (event) => {
-      if (!menu.contains(event.target)) menu.open = false;
-    });
-    menu.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !menu.open) return;
-      menu.open = false;
-      summary.focus();
+    menu.querySelector(".menu-toggle").addEventListener("click", () => drawer.showModal());
+    drawer.addEventListener("click", (event) => {
+      if (event.target.closest("a, button") || event.clientX < drawer.getBoundingClientRect().left) {
+        drawer.close();
+      }
     });
   });
 })();
