@@ -714,7 +714,8 @@ body.night .fish::after { animation: tail-stroke .28s ease-in-out infinite alter
 .scene-toggle img { transition: opacity 180ms ease; }
 .scene-toggle:hover { background: rgb(255 255 255 / 55%); }
 .scene-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.login-title-row .email-owl { left: 4%; bottom: 0; }
+.sso-button-row { position: relative; }
+.sso-button-row .email-owl { left: 4%; bottom: calc(100% - 2px); }
 body.night .scene-toggle { background: #142241; color: #e0eeff; }
 body.night .scene-toggle img { opacity: 0; }
 body.night .scene-panel { touch-action: pinch-zoom; }
