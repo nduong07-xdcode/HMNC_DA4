@@ -139,66 +139,6 @@
     location.replace(login);
   }
 
-  window.accountHistory.then(store => {
-    if (!store) return;
-    document.addEventListener("DOMContentLoaded", setup, { once: true });
-    if (document.readyState !== "loading") setup();
-
-    function setup() {
-      if (document.getElementById("recent-history")) return;
-      const drawer = document.getElementById("project-drawer");
-      const link = document.createElement("a");
-      link.id = "recent-history";
-      link.href = "#recent-history";
-      link.textContent = "Lịch sử xem chi tiết phim";
-      drawer.querySelector("[data-end-guest]").before(link);
-      const panel = document.createElement("dialog");
-      panel.style.cssText = "width:min(90vw,540px);max-height:75vh;overflow:auto;border:0;border-radius:16px;padding:24px;color:#193443;background:white";
-      const title = document.createElement("h2");
-      title.textContent = link.textContent;
-      const close = document.createElement("button");
-      close.textContent = "Đóng";
-      close.onclick = () => panel.close();
-      const clear = document.createElement("button");
-      clear.textContent = "Xóa lịch sử";
-      const list = document.createElement("ol");
-      panel.append(title, close, clear, list);
-      document.body.append(panel);
-      link.onclick = async event => {
-        event.preventDefault();
-        event.stopPropagation();
-        drawer.close();
-        panel.showModal();
-        list.textContent = "Đang tải…";
-        clear.disabled = true;
-        try {
-          const rows = await store.list();
-          list.textContent = rows.length ? "" : "Chưa có lịch sử.";
-          for (const {payload, created_at} of rows) {
-            const item = document.createElement("li");
-            item.style.marginBlock = "12px";
-            item.textContent = new Date(created_at).toLocaleString("vi-VN") + " · " + payload.title;
-            list.append(item);
-          }
-          clear.disabled = !rows.length;
-        } catch {
-          list.textContent = "Không tải được lịch sử. Hãy thử lại.";
-        }
-      };
-      clear.onclick = async () => {
-        if (!confirm("Xóa toàn bộ lịch sử của bạn trong dự án này?")) return;
-        clear.disabled = true;
-        try {
-          await store.clear();
-          list.textContent = "Chưa có lịch sử.";
-        } catch {
-          clear.disabled = false;
-          alert("Không xóa được lịch sử.");
-        }
-      };
-    }
-  }).catch(() => location.replace(login));
-
   void checkAccess();
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) void checkAccess();

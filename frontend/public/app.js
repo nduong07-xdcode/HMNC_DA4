@@ -385,7 +385,7 @@ async function showDetail(id, signal) {
   window.accountHistory.then(store => {
     if (store) return store.append([{movie_id: film.movie_id, title: film.title}]);
   }).catch(() => {
-    $("favorite-message").textContent = "Không lưu được lịch sử xem phim.";
+    console.warn("Không lưu được lịch sử xem phim.");
   });
   const selected = models.find(m => m.id === state.get("model")) || models[0];
   document.title = film.title + " · MovieMatch";
