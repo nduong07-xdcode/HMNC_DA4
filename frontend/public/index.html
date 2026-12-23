@@ -52,13 +52,19 @@
         <div class="hero-photo" aria-hidden="true"></div>
         <div class="hero-content">
           <p class="hero-kicker">Phim nổi bật</p>
-          <h1 id="hero-title">The Matrix</h1>
-          <p class="hero-meta">1999 <span>·</span> Hành động <span>·</span> Viễn tưởng</p>
+          <h1 id="hero-title"></h1>
+          <p class="hero-meta"></p>
           <p>Khám phá những bộ phim tương tự theo nội dung và đánh giá từ cộng đồng MovieLens.</p>
           <div class="hero-actions">
-            <a class="primary-action" href="?movie=2571">Chi tiết &amp; gợi ý <span aria-hidden="true">→</span></a>
+            <a id="featured-movie" class="primary-action">Chi tiết &amp; gợi ý <span aria-hidden="true">→</span></a>
             <a class="secondary-action" href="#library">Duyệt thư viện</a>
           </div>
+        </div>
+        <div class="hero-controls" role="group" aria-label="Chuyển phim nổi bật">
+          <button type="button" id="featured-prev" aria-label="Phim nổi bật trước"><span aria-hidden="true">‹</span></button>
+          <span id="featured-count" aria-hidden="true"></span>
+          <button type="button" id="featured-next" aria-label="Phim nổi bật tiếp theo"><span aria-hidden="true">›</span></button>
+          <span id="featured-status" class="sr" aria-live="polite"></span>
         </div>
       </section>
       <section id="library" aria-labelledby="library-title">

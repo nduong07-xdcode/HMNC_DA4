@@ -50,17 +50,23 @@ h1, h2, h3, p { margin: 0; }
 .hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: end; min-height: clamp(340px, 35vw, 465px); margin-top: 24px; border: 1px solid var(--line); border-radius: 14px; background: #142021; }
 .hero-photo {
   position: absolute; z-index: -1; inset: 0;
-  background-image: linear-gradient(90deg, #11181d 3%, #11181df0 22%, #11181d45 66%, #11181d15), linear-gradient(0deg, #11181dd9, transparent 65%), url("https://image.tmdb.org/t/p/w1280/bFrAd2tAgmuS81EOSrNobqZ0eks.jpg"), url(assets/projector.webp);
+  background-image: linear-gradient(90deg, #11181d 3%, #11181df0 22%, #11181d45 66%, #11181d15), linear-gradient(0deg, #11181dd9, transparent 65%), var(--hero-backdrop, none), url(assets/projector.webp);
   background-size: cover; background-position: center, center, center 42%, center;
 }
 .hero-content { padding: clamp(23px, 4.2vw, 62px); width: min(540px, 100%); }
 .hero-kicker { color: var(--accent); font-size: 13px; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
-.hero h1 { font-size: clamp(47px, 7vw, 98px); letter-spacing: -.065em; line-height: 1.02; margin: 8px 0 12px; font-weight: 850; }
+.hero h1 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.055em; line-height: 1.02; margin: 8px 0 12px; font-weight: 850; text-wrap: balance; }
 .hero-meta { font-weight: 750; margin-bottom: 10px; }
-.hero-meta span { color: var(--accent); margin-inline: 3px; }
 .hero-meta + p { color: #d3dce5; max-width: 345px; }
 .hero-actions, .source-meta, #models { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .hero-actions { margin-top: 22px; }
+.hero-controls { position: absolute; right: clamp(18px, 3vw, 40px); bottom: clamp(18px, 3vw, 40px); display: flex; align-items: center; gap: 10px; }
+.hero-controls button {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid #778493; background: #151c25e6; color: var(--ink); font-size: 30px; line-height: 1;
+}
+.hero-controls button:hover { border-color: var(--accent); color: var(--accent); }
+#featured-count { min-width: 34px; text-align: center; font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .primary-action, .secondary-action {
   display: inline-flex; min-height: 43px; align-items: center; justify-content: center; gap: 10px;
   border: 1px solid transparent; border-radius: 7px; padding: 8px 14px; font-size: 14px; font-weight: 800;
@@ -183,6 +189,8 @@ footer a:hover { color: var(--accent); }
   .film-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; }
   .filter-fields { grid-template-columns: 1fr 1fr; }
   .hero-photo { background-position: center, center, 62% center, center; }
+  .hero-content { padding-top: 66px; }
+  .hero-controls { top: 12px; right: 12px; bottom: auto; }
 }
 @media (max-width: 490px) {
   .brand { font-size: 20px; gap: 5px; }

@@ -8,6 +8,14 @@ const rating = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 2, maximu
 const perPage = 12;
 const viewTitles = {filters:"Bộ lọc phim", favorites:"Phim yêu thích", recommendations:"Gợi ý cho bạn"};
 const modelNames = {collaborative:"Lọc cộng tác", content:"Theo nội dung"};
+const featuredFilms = [
+  {id: 2571, title: "The Matrix", year: 1999, genres: ["Action", "Sci-Fi"], backdrop: "bFrAd2tAgmuS81EOSrNobqZ0eks.jpg"},
+  {id: 109487, title: "Interstellar", year: 2014, genres: ["Sci-Fi", "Drama"], backdrop: "8sNiAPPYU14PUepFNeSNGUTiHW.jpg"},
+  {id: 1, title: "Toy Story", year: 1995, genres: ["Animation", "Adventure"], backdrop: "8AqWECiUHnz1Crj69uB9vhiK9Le.jpg"},
+  {id: 318, title: "The Shawshank Redemption", year: 1994, genres: ["Drama", "Crime"], backdrop: "kXfqcdQKsToO0OUXHcrrNCHDBzO.jpg"}
+];
+const hero = document.querySelector(".hero");
+let featuredIndex = 0;
 let inFlight;
 let modelList;
 let catalog;
@@ -17,6 +25,18 @@ const loadPosters = fetch("./posters.json", {signal: AbortSignal.timeout(5000)})
   .then(response => response.ok ? response.json() : {})
   .then(index => { posters = index || {}; })
   .catch(() => {});
+
+function showFeatured(step, announce = true) {
+  featuredIndex = (featuredIndex + step + featuredFilms.length) % featuredFilms.length;
+  const film = featuredFilms[featuredIndex];
+  const position = featuredIndex + 1;
+  $("hero-title").textContent = film.title;
+  hero.querySelector(".hero-meta").textContent = [film.year, ...film.genres.map(genreLabel)].join(" · ");
+  hero.style.setProperty("--hero-backdrop", `url("https://image.tmdb.org/t/p/w1280/${film.backdrop}")`);
+  $("featured-movie").href = "?movie=" + film.id;
+  $("featured-count").textContent = position + " / " + featuredFilms.length;
+  if (announce) $("featured-status").textContent = "Phim " + position + " / " + featuredFilms.length + " · " + film.title;
+}
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -397,7 +417,7 @@ async function render(scrollTo) {
   const view = currentView();
   $("discovery").hidden = Boolean(id);
   $("detail").hidden = !id;
-  document.querySelector(".hero").hidden = view !== "library" || params().has("q") ||
+  hero.hidden = view !== "library" || params().has("q") ||
     params().has("sort") || params().has("genre") || params().has("year") || params().has("page");
   if (view !== "recommendations") suggestions = null;
   for (const name of Object.keys(viewTitles)) {
@@ -428,6 +448,15 @@ function search(query) {
     ...(local ? {view:null, genre:null, year:null} : {})}, view === "filters" ? "results" : "library");
 }
 $("search").addEventListener("submit", event => { event.preventDefault(); search($("query").value); });
+$("featured-prev").addEventListener("click", () => showFeatured(-1));
+$("featured-next").addEventListener("click", () => showFeatured(1));
+hero.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  showFeatured(event.key === "ArrowLeft" ? -1 : 1);
+});
+showFeatured(0, false);
 bindAdvancedFilters(navigate);
 $("collections").addEventListener("click", event => {
   const link = event.target.closest("a");
