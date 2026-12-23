@@ -1,6 +1,6 @@
 const passwordInput = document.getElementById('password');
 const toggleButton = document.getElementById('show-password');
-const statusMessage = document.getElementById('status');
+const scene = document.querySelector('.scene-panel');
 const beam = document.getElementById('flash-beam');
 const passwordOverlay = document.getElementById('password-reveal');
 const passwordChars = document.getElementById('reveal-text');
@@ -68,7 +68,6 @@ function updateFlashlight() {
   if (!nightMode) return;
 
   const eyeRect = toggleButton.getBoundingClientRect();
-  const fieldRect = passwordInput.getBoundingClientRect();
   const eyeX = eyeRect.left + eyeRect.width / 2;
   const eyeY = eyeRect.top + eyeRect.height / 2;
   const pointerDistance = Math.hypot(pointer.x - eyeX, pointer.y - eyeY);
@@ -92,11 +91,14 @@ function updateFlashlight() {
   flashlight.style.top = `${eyeY - 17}px`;
   flashlight.style.transform = `rotate(${angleDeg}deg)`;
 
-  passwordOverlay.style.left = `${fieldRect.left}px`;
-  passwordOverlay.style.top = `${fieldRect.top}px`;
-  passwordOverlay.style.width = `${Math.max(0, fieldRect.width - 45)}px`;
-  passwordOverlay.style.height = `${fieldRect.height}px`;
-  passwordChars.style.transform = `translateX(${-passwordInput.scrollLeft}px)`;
+  if (passwordInput) {
+    const fieldRect = passwordInput.getBoundingClientRect();
+    passwordOverlay.style.left = `${fieldRect.left}px`;
+    passwordOverlay.style.top = `${fieldRect.top}px`;
+    passwordOverlay.style.width = `${Math.max(0, fieldRect.width - 45)}px`;
+    passwordOverlay.style.height = `${fieldRect.height}px`;
+    passwordChars.style.transform = `translateX(${-passwordInput.scrollLeft}px)`;
+  }
 
   function getLightLevel(x, y) {
     const offsetX = x - originX;
@@ -111,9 +113,12 @@ function updateFlashlight() {
   }
   beamLight = getLightLevel;
   if (!fishFrame) animateFish();
-  for (const character of passwordChars.children) {
-    const bounds = character.getBoundingClientRect();
-    character.style.setProperty('--lit', String(getLightLevel(bounds.left + bounds.width / 2, fieldRect.top + fieldRect.height / 2)));
+  if (passwordInput) {
+    const fieldRect = passwordInput.getBoundingClientRect();
+    for (const character of passwordChars.children) {
+      const bounds = character.getBoundingClientRect();
+      character.style.setProperty('--lit', String(getLightLevel(bounds.left + bounds.width / 2, fieldRect.top + fieldRect.height / 2)));
+    }
   }
   const owlBounds = owl.getBoundingClientRect();
   const owlX = owlBounds.left + owlBounds.width / 2;
@@ -133,17 +138,19 @@ function setNightMode(enabled) {
   nightMode = enabled;
   document.body.classList.toggle('night', enabled);
   toggleButton.setAttribute('aria-pressed', String(enabled));
-  toggleButton.setAttribute('aria-label', enabled ? 'Tắt chế độ tối và đèn pin' : 'Bật chế độ tối và đèn pin');
+  if (passwordInput) {
+    toggleButton.setAttribute('aria-label', enabled ? 'Tắt chế độ tối và đèn pin' : 'Bật chế độ tối và đèn pin');
+  }
   if (enabled) {
-    renderPassword();
-    const fieldRect = passwordInput.getBoundingClientRect();
+    if (passwordInput) renderPassword();
+    const target = (passwordInput || scene).getBoundingClientRect();
     angleRad = Math.PI;
-    pointer = { x: fieldRect.left, y: fieldRect.top + fieldRect.height / 2 };
+    pointer = { x: target.left + (passwordInput ? 0 : target.width / 2), y: target.top + target.height / 2 };
     updateFlashlight();
   } else {
     cancelAnimationFrame(fishFrame);
     fishFrame = 0;
-    passwordChars.replaceChildren();
+    passwordChars?.replaceChildren();
     owl.style.opacity = '0';
     updateOwlGaze(0, 0, false);
   }
@@ -166,12 +173,12 @@ document.addEventListener('pointerdown', (event) => {
   }
 });
 
-passwordInput.addEventListener('input', () => {
+passwordInput?.addEventListener('input', () => {
   if (nightMode) renderPassword();
   updateFlashlight();
 });
 
-passwordInput.addEventListener('scroll', updateFlashlight);
+passwordInput?.addEventListener('scroll', updateFlashlight);
 window.addEventListener('resize', updateFlashlight);
 reducedMotion.addEventListener('change', updateFlashlight);
 window.addEventListener('scroll', updateFlashlight, true);
@@ -179,17 +186,17 @@ toggleButton.addEventListener('click', () => {
   setNightMode(!nightMode);
 });
 
-document.getElementById('forgot-password').addEventListener('click', () => {
-  statusMessage.textContent = 'Chức năng đặt lại mật khẩu chưa được kết nối.';
+document.getElementById('forgot-password')?.addEventListener('click', () => {
+  document.getElementById('status').textContent = 'Chức năng đặt lại mật khẩu chưa được kết nối.';
 });
 
-document.getElementById('signup').addEventListener('click', () => {
-  statusMessage.textContent = 'Chức năng đăng ký chưa được kết nối.';
+document.getElementById('signup')?.addEventListener('click', () => {
+  document.getElementById('status').textContent = 'Chức năng đăng ký chưa được kết nối.';
 });
 
-document.getElementById('login-form').addEventListener('submit', (event) => {
+document.getElementById('login-form')?.addEventListener('submit', (event) => {
   event.preventDefault();
   passwordInput.value = '';
   setNightMode(false);
-  statusMessage.textContent = 'Bạn có thể tiếp tục với tư cách khách.';
+  document.getElementById('status').textContent = 'Bạn có thể tiếp tục với tư cách khách.';
 });

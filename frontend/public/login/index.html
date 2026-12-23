@@ -6,7 +6,8 @@
     <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Đăng nhập · DA4 · MovieMatch · Phiên bản 2</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=flashlight-1" />
+    <script src="script.js?v=flashlight-1" defer></script>
     <script src="access.js?v=history-1" defer data-login-page></script>
   </head>
 
@@ -67,7 +68,28 @@
       <section class="form-panel">
         <div class="login-form">
 
-          <h1 id="login-title">Đăng nhập</h1>
+          <div class="login-title-row">
+            <h1 id="login-title">Đăng nhập</h1>
+            <div class="email-owl" id="email-owl" aria-hidden="true">
+              <div class="owl-art">
+                <img src="images/owl-perch.svg" alt="" />
+                <div class="owl-breath">
+                  <img src="images/owl-body.svg" alt="" />
+                  <div class="owl-head">
+                    <img src="images/owl-head.svg" alt="" />
+                    <div class="owl-eyes">
+                      <img src="images/owl-eyes.svg" alt="" />
+                      <div class="owl-gaze"><img src="images/owl-gaze.svg" alt="" /></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button id="show-password" class="scene-toggle" type="button" aria-pressed="false" aria-describedby="scene-hint">
+              <img src="images/icon-eye.svg" alt="" width="18" height="18" />
+              Soi đèn
+            </button>
+          </div>
 
           <button class="submit" id="sign-in-sso" type="button" disabled>Đăng nhập qua HMNC SSO <img src="images/icon-arrow.svg" alt="" width="17" height="17" /></button>
           <button class="guest" id="continue-as-guest" type="button">Tiếp tục với tư cách khách</button>
@@ -79,7 +101,6 @@
     </main>
 
     <div class="flash-beam" id="flash-beam" aria-hidden="true"></div>
-    <div class="password-reveal" id="password-reveal" aria-hidden="true"><span id="reveal-text"></span></div>
     <div class="flashlight" id="flashlight" aria-hidden="true"><img src="images/flashlight.svg" alt="" width="33" height="33" /></div>
 
   </body>

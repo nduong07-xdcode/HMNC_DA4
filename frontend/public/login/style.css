@@ -692,3 +692,26 @@ body.night .fish::after { animation: tail-stroke .28s ease-in-out infinite alter
   body.night .scene-discovery::before,
   body.night .scene-discovery::after { animation: none; }
 }
+
+.login-title-row { position: relative; margin-bottom: 28px; text-align: center; }
+.login-title-row h1 { margin-bottom: 14px; }
+.scene-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 32%);
+  color: #174b61;
+  font: 600 13px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+.scene-toggle img { transition: opacity 180ms ease; }
+.scene-toggle:hover { background: rgb(255 255 255 / 55%); }
+.scene-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.login-title-row .email-owl { left: 4%; bottom: 0; }
+body.night .scene-toggle { background: #142241; color: #e0eeff; }
+body.night .scene-toggle img { opacity: 0; }
+body.night .scene-panel { touch-action: pinch-zoom; }
