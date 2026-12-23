@@ -1,0 +1,57 @@
+#other-projects {
+  color: var(--project-ink, var(--text-color));
+  --switch-color: var(--project-accent, var(--primary-color));
+}
+#other-projects summary {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  padding: .75rem .25rem;
+  font-weight: 600;
+}
+#other-projects summary::-webkit-details-marker { display: none; }
+#other-projects summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 5px 3px auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+#other-projects[open] summary::after { transform: rotate(225deg); margin-bottom: -3px; }
+#other-projects summary:hover, #other-projects[open] summary { color: var(--switch-color); }
+#other-projects summary:focus-visible, #other-projects a:focus-visible {
+  outline: 2px solid var(--switch-color);
+  outline-offset: -2px;
+}
+#other-projects a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: auto;
+  margin: 0 0 6px;
+  padding: 10px;
+  border: 1px solid var(--project-border, var(--border-color));
+  border-radius: 10px;
+  color: inherit;
+  font: 600 14px/1.35 system-ui, sans-serif;
+  text-decoration: none;
+}
+#other-projects a:hover { border-color: var(--switch-color); }
+#other-projects small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: var(--switch-color);
+}
+#other-projects .quick-link {
+  background: color-mix(in srgb, var(--switch-color) 11%, transparent);
+  color: var(--switch-color);
+  padding: 6px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+}
