@@ -382,6 +382,11 @@ async function showDetail(id, signal) {
     modelList || request("/api/models", signal), loadPosters]);
   if (signal.aborted) return;
   modelList = models;
+  window.accountHistory.then(store => {
+    if (store) return store.append([{movie_id: film.movie_id, title: film.title}]);
+  }).catch(() => {
+    $("favorite-message").textContent = "Không lưu được lịch sử xem phim.";
+  });
   const selected = models.find(m => m.id === state.get("model")) || models[0];
   document.title = film.title + " · MovieMatch";
   const source = $("source"), meta = el("div", "source-meta");
