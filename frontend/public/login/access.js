@@ -13,6 +13,7 @@
 
       try {
         sessionStorage.setItem(guestKey, "1");
+        sessionStorage.setItem(guestKey + ":welcome", "1");
       } catch {
         document.getElementById("status").textContent =
           "HÄ‚Â£y cho phÄ‚Â©p trÄ‚Â¬nh duyĂ¡Â»â€¡t lĂ†Â°u phiÄ‚Âªn Ă„â€˜Ă¡Â»Æ’ tiĂ¡ÂºÂ¿p tĂ¡Â»Â¥c vĂ¡Â»â€ºi tĂ†Â° cÄ‚Â¡ch khÄ‚Â¡ch.";
@@ -37,6 +38,17 @@
   }
 
   checkGuest();
+  document.addEventListener("DOMContentLoaded", () => {
+    const welcome = document.getElementById("welcomeDialog");
+    if (!welcome || document.documentElement.style.visibility === "hidden") return;
+    const pending = guestKey + ":welcome";
+    if (sessionStorage.getItem(pending) !== "1") return;
+    welcome.showModal();
+    sessionStorage.removeItem(pending);
+    welcome.addEventListener("click", (event) => {
+      if (event.target === welcome) welcome.close();
+    });
+  });
   window.addEventListener("pageshow", checkGuest);
 
   document.addEventListener("click", (event) => {

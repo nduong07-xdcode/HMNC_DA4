@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="config.js"></script>
   <script type="module" src="app.js"></script>
+  <link rel="stylesheet" href="welcome.css">
 </head>
 <body>
   <a class="skip" href="#main">Đến nội dung chính</a>
@@ -149,5 +150,23 @@
       <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
     </div>
   </div></footer>
+  <dialog class="welcome-dialog" id="welcomeDialog" aria-labelledby="welcomeTitle" aria-describedby="welcomeIntro welcomeNotice">
+    <form method="dialog">
+      <button class="welcome-close" type="submit" aria-label="Đóng lời chào">&times;</button>
+      <div class="welcome-content">
+        <img class="welcome-logo" src="images/LogoND.png" alt="Logo ND" width="68" height="68">
+        <p class="welcome-kicker">MovieLens</p>
+        <h2 id="welcomeTitle">Chào mừng đến với <span>MovieMatch</span></h2>
+        <p id="welcomeIntro">Khám phá những bộ phim tương tự dựa trên nội dung phim và đánh giá của cộng đồng MovieLens.</p>
+        <p class="welcome-notice" id="welcomeNotice">
+          Hãy nhấn <b>Tiếp tục</b> để duyệt thư viện phim và xem gợi ý.
+          Nếu gặp vấn đề, hãy liên hệ quản trị viên qua <a href="mailto:dngduong102@gmail.com">dngduong102@gmail.com</a>.
+        </p>
+      </div>
+      <div class="welcome-footer">
+        <button type="submit" autofocus>Tiếp tục</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

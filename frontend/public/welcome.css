@@ -1,0 +1,74 @@
+:root {
+  --welcome-bg: var(--panel);
+  --welcome-ink: var(--ink);
+  --welcome-accent: var(--accent);
+  --welcome-soft: #292622;
+  --welcome-line: #504434;
+  --welcome-button: var(--bg);
+}
+.welcome-dialog {
+  width: min(600px, 94vw);
+  max-width: none;
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--welcome-line);
+  border-radius: 24px;
+  color: var(--welcome-ink);
+  background: var(--welcome-bg);
+  font: 1rem/1.55 system-ui, sans-serif;
+  box-shadow: 0 22px 80px #0003;
+}
+.welcome-dialog::backdrop { background: #091b258c; backdrop-filter: blur(8px); }
+html:has(.welcome-dialog[open]) { overflow: hidden; }
+.welcome-dialog form, .welcome-dialog p { margin: 0; }
+.welcome-dialog button { cursor: pointer; font: inherit; font-weight: 700; }
+.welcome-dialog button:focus-visible { outline: 2px solid var(--welcome-accent); outline-offset: 3px; }
+.welcome-dialog .welcome-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--welcome-line);
+  border-radius: 50%;
+  background: var(--welcome-soft);
+  color: var(--welcome-ink);
+  font-size: 21px;
+}
+.welcome-content { text-align: center; padding: clamp(24px, 5vw, 42px); }
+.welcome-dialog .welcome-logo { display: block; margin: 0 auto 16px; border-radius: 50%; }
+.welcome-kicker { color: var(--welcome-accent); font-size: 13px; font-weight: 700; }
+.welcome-dialog h2 {
+  margin: 10px 0 14px;
+  font: 800 clamp(25px, 5vw, 41px)/1.2 system-ui, sans-serif;
+  letter-spacing: -.035em;
+  color: inherit;
+}
+.welcome-dialog h2 span { display: block; color: var(--welcome-accent); }
+.welcome-dialog .welcome-notice {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--welcome-line);
+  background: var(--welcome-soft);
+  font-size: 14px;
+}
+.welcome-notice a { color: var(--welcome-accent); text-decoration: underline; overflow-wrap: anywhere; }
+.welcome-footer { padding: 16px clamp(24px, 5vw, 42px); border-top: 1px solid var(--welcome-line); }
+.welcome-footer button {
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--welcome-accent);
+  color: var(--welcome-button);
+}
+.welcome-dialog button:hover { filter: brightness(.92); }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-dialog[open] { animation: welcome-in .28s ease-out; }
+  @keyframes welcome-in { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+}
