@@ -4,31 +4,84 @@
   const login = new URL("login/index.html", root);
   const guestKey = "hmnc:guest:" + root.pathname;
 
-  if (script.hasAttribute("data-login-page")) {
-    document.getElementById("continue-as-guest").addEventListener("click", () => {
-      const loginParams = new URL(location.href).searchParams;
-      const destination = new URL(root);
-      destination.search = loginParams.get("query") ?? "";
-      destination.hash = loginParams.get("view") ?? "";
+  const sso = import(new URL("./sso.mjs", script.src));
 
+  if (script.hasAttribute("data-login-page")) {
+    const status = document.getElementById("status");
+    const ssoButton = document.getElementById("sign-in-sso");
+    const destination = new URL(root);
+    const params = new URLSearchParams(location.search);
+    const isCallback = params.has("state") && (params.has("code") || params.has("error"));
+    destination.search = params.get("query") || "";
+    destination.hash = params.get("view") || "";
+    document.getElementById("continue-as-guest").addEventListener("click", () => {
       try {
         sessionStorage.setItem(guestKey, "1");
         sessionStorage.setItem(guestKey + ":welcome", "1");
+        location.replace(destination);
       } catch {
-        document.getElementById("status").textContent =
-          "HÄ‚Â£y cho phÄ‚Â©p trÄ‚Â¬nh duyĂ¡Â»â€¡t lĂ†Â°u phiÄ‚Âªn Ă„â€˜Ă¡Â»Æ’ tiĂ¡ÂºÂ¿p tĂ¡Â»Â¥c vĂ¡Â»â€ºi tĂ†Â° cÄ‚Â¡ch khÄ‚Â¡ch.";
+        status.textContent = "Hãy cho phép trình duyệt lưu phiên khách.";
+      }
+    });
+
+    if (!ssoButton) return;
+
+    sso.then(async (auth) => {
+      if (!auth.configured) {
+        status.textContent = "Đăng nhập SSO chưa được cấu hình cho dự án này.";
         return;
       }
-      location.replace(destination);
+
+      if (isCallback) {
+        status.textContent = "Đang xác minh đăng nhập…";
+        try {
+          const user = await auth.finishSignIn();
+          destination.search = user.state?.search || "";
+          destination.hash = user.state?.hash || "";
+          sessionStorage.removeItem(guestKey);
+          location.replace(destination);
+          return;
+        } catch {
+          history.replaceState(null, "", login);
+          status.textContent = "Không thể hoàn tất đăng nhập. Bạn có thể thử lại hoặc dùng chế độ khách.";
+        }
+      }
+
+      ssoButton.disabled = false;
+      ssoButton.addEventListener("click", async () => {
+        ssoButton.disabled = true;
+        status.textContent = "Đang mở trang đăng nhập chung…";
+        try {
+          await auth.beginSignIn(destination);
+        } catch {
+          status.textContent = "Không thể mở trang đăng nhập chung. Vui lòng thử lại.";
+          ssoButton.disabled = false;
+        }
+      });
+    }).catch(() => {
+      status.textContent = "Không thể tải SSO. Bạn vẫn có thể dùng chế độ khách.";
     });
     return;
   }
 
-  function checkGuest() {
+  async function checkAccess() {
     try {
       if (sessionStorage.getItem(guestKey) === "1") return;
+      const user = await (await sso).currentUser();
+      if (user?.profile?.sub && !user.expired) {
+        const showAccount = () => {
+          const logout = document.querySelector("[data-end-guest]");
+          if (logout) logout.lastChild.textContent = " Đăng xuất khỏi dự án";
+        };
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", showAccount, { once: true });
+        } else {
+          showAccount();
+        }
+        return;
+      }
     } catch {
-      // The login page can explain why the browser cannot start a guest session.
+      // The login page still provides guest access when SSO is unavailable.
     }
     login.search = "";
     if (location.search) login.searchParams.set("query", location.search);
@@ -37,7 +90,19 @@
     location.replace(login);
   }
 
-  checkGuest();
+  async function endAccess() {
+    const isGuest = sessionStorage.getItem(guestKey) === "1";
+    if (!isGuest) await (await sso).endSession();
+    sessionStorage.removeItem(guestKey);
+    sessionStorage.removeItem(guestKey + ":welcome");
+    location.replace(login);
+  }
+
+  void checkAccess();
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) void checkAccess();
+  });
+
   document.addEventListener("DOMContentLoaded", () => {
     const welcome = document.getElementById("welcomeDialog");
     if (!welcome || document.documentElement.style.visibility === "hidden") return;
@@ -49,9 +114,8 @@
       if (event.target === welcome) welcome.close();
     });
   });
-  window.addEventListener("pageshow", checkGuest);
 
-  document.addEventListener("click", (event) => {
+  document.addEventListener("click", async (event) => {
     const menu = event.target.closest(".project-menu");
     if (!menu) return;
     const drawer = menu.querySelector("dialog");
@@ -61,8 +125,7 @@
     }
     if (event.target.closest("[data-end-guest]")) {
       event.preventDefault();
-      sessionStorage.removeItem(guestKey);
-      checkGuest();
+      await endAccess();
       return;
     }
     if (event.target.closest("a, button") || event.clientX < drawer.getBoundingClientRect().left) {
