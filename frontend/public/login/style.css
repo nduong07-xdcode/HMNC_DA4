@@ -695,17 +695,20 @@ body.night .fish::after { animation: tail-stroke .28s ease-in-out infinite alter
 
 .login-title-row { position: relative; margin-bottom: 28px; text-align: center; }
 .login-title-row h1 { margin-bottom: 14px; }
+.form-panel:has(.scene-toggle) { padding-bottom: 68px; }
 .scene-toggle {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 13px;
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: 50%;
   background: rgb(255 255 255 / 32%);
   color: #174b61;
-  font: 600 13px/1.2 system-ui, sans-serif;
   cursor: pointer;
 }
 .scene-toggle img { transition: opacity 180ms ease; }
